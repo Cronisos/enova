@@ -15,7 +15,7 @@ export const TYPES_AUTO = {
   'route-commerce': 'Routes commerciales',
 };
 
-const CHAMPS_REPERE = ['label', 'category', 'notes', 'siteNumber', 'drills', 'system', 'systemAddress', 'body', 'station', 'latitude', 'longitude', 'altitude', 'heading', 'planetRadius', 'vehicle'];
+const CHAMPS_REPERE = ['label', 'category', 'notes', 'siteNumber', 'drills', 'drillsMax', 'system', 'systemAddress', 'body', 'station', 'latitude', 'longitude', 'altitude', 'heading', 'planetRadius', 'vehicle'];
 const MAX_ROUTES = 30; // routes commerciales lues par passage (une lecture par route)
 const txt = (v, max) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null);
 const nombre = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);

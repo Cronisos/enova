@@ -237,7 +237,7 @@ test('repère reçu de l’escadron : champs connus seulement, coordonnées vér
   const { repereImporte } = await import('./index.js');
   const r = repereImporte({ label: ' Filon ', category: 'mining', system: 'Système Test', body: 'Système Test 2 a', latitude: 1.5, longitude: -2.25, drills: 4, siteNumber: 3, vehicle: 'srv', id: 99, createdAt: 'x', inconnu: true });
   assert.deepEqual(r, {
-    label: 'Filon', category: 'mining', notes: '', siteNumber: 3, drills: 4, system: 'Système Test', systemAddress: null, body: 'Système Test 2 a',
+    label: 'Filon', category: 'mining', notes: '', siteNumber: 3, drills: 4, drillsMax: null, system: 'Système Test', systemAddress: null, body: 'Système Test 2 a',
     station: null, latitude: 1.5, longitude: -2.25, altitude: null, heading: null, planetRadius: null, vehicle: 'srv',
   });
   assert.equal(repereImporte({ system: 'Système Test', category: '__proto__', vehicle: 'char' }).category, 'autre');

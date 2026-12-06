@@ -82,3 +82,16 @@ export function inaraSearch(names, ids, system, ship = null) {
   for (const p of ['pi18', 'pi19', 'pi17', 'pi14']) q.set(p, '0'); // filtres du formulaire, laissés à leur valeur par défaut
   return { url: `${SEARCH}?${q}`, found: found.length, missing };
 }
+
+/**
+ * Vaisseau d'une liste de pièces : par son nom du jeu, sinon celui dont un blindage est dans la liste. Les plans
+ * d'ingénierie nomment le vaisseau autrement que les données de référence (« federal_corvette » contre
+ * « federation_corvette ») : sans ce repli, le blindage n'était jamais cherché.
+ * @param hullIndex vaisseau → Map(nom du jeu de ses blindages en minuscules → numéro)
+ */
+export function shipOfModules(ships, shipType, modules, hullIndex) {
+  const bas = (s) => String(s || '').toLowerCase();
+  return ships.find((s) => bas(s.fdname) === bas(shipType))
+    || ships.find((s) => { const coque = hullIndex(s); return modules.some((m) => coque.has(bas(m))); })
+    || null;
+}

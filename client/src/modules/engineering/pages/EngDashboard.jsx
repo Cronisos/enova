@@ -10,6 +10,9 @@ import { engineerRankSummary, extraSummary } from '../rankView.js';
 import ValidationPill from '../components/ValidationPill.jsx';
 import Modale from '../../../core/Modale.jsx';
 import Echangeur from '../components/Echangeur.jsx';
+import { api } from '../../../core/api.js';
+import { groupePieces, modulesDe, texteRemplace } from '../piecesVue.js';
+import { LienInara, NotesInara, useInaraPieces } from '../components/OuAcheter.jsx';
 
 /**
  * « Ajouter un plan » : les plans qui ne sont pas encore au tableau de bord, un clic en ajoute un ; ou en créer un
@@ -35,6 +38,33 @@ function AjoutPlan({ plans, onAjouter, onFermer }) {
       </div>
       {!libres.length && <p className="muted small">Tous tes plans sont déjà au tableau de bord.</p>}
     </Modale>
+  );
+}
+
+/**
+ * Pièces à changer d'un plan : modules visés qui ne sont pas à bord, regroupés, et la recherche d'équipement d'Inara
+ * autour du système actuel (adresse préparée par le constructeur de builds, d'après la liste Inara qu'il a en mémoire).
+ */
+function PiecesPlan({ plan }) {
+  const [inara, chercher] = useInaraPieces(plan.shipType, modulesDe(plan.pieces));
+  return (
+    <div className="tdb-pieces">
+      <div className="tdb-pieces-tete">
+        <b>{plan.name}</b>
+        <span className="pill warn">{plan.pieces.length} pièce{plan.pieces.length > 1 ? 's' : ''} à changer</span>
+        <LienInara inara={inara} chercher={chercher} />
+      </div>
+      <ul className="tdb-pieces-liste">
+        {groupePieces(plan.pieces).map((g) => (
+          <li key={g.module}>
+            <span className="tdb-pieces-nb">{g.nombre} ×</span>
+            <span>{g.label}</span>
+            <span className="muted small">{texteRemplace(g)}</span>
+          </li>
+        ))}
+      </ul>
+      <NotesInara inara={inara} />
+    </div>
   );
 }
 
@@ -107,6 +137,7 @@ export default function EngDashboard() {
                       <div className={`progress-bar ${s.progress >= 1 ? 'bar-good' : ''}`} style={{ width: `${Math.round(s.progress * 100)}%` }} />
                     </div>
                     <span className="small">{pct(s.progress)} · {s.modulesDone}/{s.modulesTotal} modules</span>
+                    {s.pieces?.length > 0 && <span className="small warn">{s.pieces.length} pièce{s.pieces.length > 1 ? 's' : ''} à changer</span>}
                     {s.missing.length > 0 && <span className="small bad">{s.missing.length} matériau{s.missing.length > 1 ? 'x' : ''} manquant{s.missing.length > 1 ? 's' : ''}</span>}
                     <span className="tdb-pastilles">
                       {s.canFinishNow && <span className="pill pill-good">faisable</span>}
@@ -136,6 +167,14 @@ export default function EngDashboard() {
         <Tile label="Matériaux manquants" value={int(g.missingCount)} tone={g.missingCount ? 'bad' : 'good'} />
         <Tile label="Plans faisables maintenant" value={int(d.perPlan.filter((p) => p.canFinishNow).length)} sub="avec le stock actuel" tone="good" />
       </div>}
+
+      {d.perPlan.some((p) => p.pieces?.length > 0) && (
+        <section data-tuto="ingenierie-tdb-pieces" className="panel">
+          <h2>Pièces à changer</h2>
+          <p className="small muted">Modules visés par un plan qui ne sont pas à bord : à acheter et monter avant de passer chez l’ingénieur.</p>
+          {d.perPlan.filter((p) => p.pieces?.length > 0).map((p) => <PiecesPlan key={p.id} plan={p} />)}
+        </section>
+      )}
 
       {inclus > 0 && g.rankExtra?.rolls > 0 && (
         <section className="panel">

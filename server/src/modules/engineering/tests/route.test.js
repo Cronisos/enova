@@ -273,7 +273,7 @@ withRef('T15 : départ Colonia, Mel à découvrir, Elvira (Bulle) trop basse : t
   assert.ok(close(r.parts[0].stops[0].legAl, 21979.0));
   assert.ok(close(r.parts[1].stops[0].legAl, 21992.19));
   assert.ok(r.notes.some((n) => /^Pour connaître Mel Brandon, il faut d’abord qu’Elvira Martuuk, dans la Bulle \(.+ al\), soit au rang 3 et à la moitié de la barre vers le rang 4\. Cette traversée est nécessaire pour la suite\.$/.test(n)), r.notes.join('\n'));
-  assert.ok(r.notes.some((n) => n.startsWith('Puisque tu iras dans la Bulle pour la référence d’Elvira Martuuk : Lei Cheung y fait aussi « Renforcé » G5, à 230,5 al d’Elvira Martuuk.')), r.notes.join('\n'));
+  assert.ok(r.notes.some((n) => n.startsWith('Puisque tu iras dans la Bulle pour la référence d’Elvira Martuuk : Lei Cheung y fait aussi « Bouclier renforcé » G5, à 230,5 al d’Elvira Martuuk.')), r.notes.join('\n'));
   assert.equal(r.parts[1].stops[0].unlock.steps.find((s) => s.kind === 'deblocage').items[0].check.state, 'inconnu');
   // T15b : Elvira au rang 4 → Mel connu au prochain chargement, sans traversée
   const b = run({ from: COLONIA, plans: sgPlan(), engineers: engineers({ 'Mel Brandon': null, 'Elvira Martuuk': U(4) }) });
@@ -287,7 +287,7 @@ withRef('T16 : Lei Cheung t’a banni : Didi G1→G3 + effet, puis Mel G4→G5 e
   assert.ok(close(r.parts[0].cost.w, 111.03 + 100 + 8.25));
   assert.ok(task(r, '6/std-s:effet'));
   assert.ok(close(r.parts[1].stops[0].legAl, 21985.84));
-  assert.ok(r.notes.some((n) => n.startsWith('Lei Cheung t’a banni : personne d’autre dans la Bulle ne monte « Renforcé »')), r.notes.join('\n'));
+  assert.ok(r.notes.some((n) => n.startsWith('Lei Cheung t’a banni : personne d’autre dans la Bulle ne monte « Bouclier renforcé »')), r.notes.join('\n'));
   const x = run({ plans: sgPlan(), exclude: [id('Lei Cheung')] });
   assert.equal(x.parts.some((p) => p.kind === 'traversee'), false);
   assert.equal(x.impossible.find((i) => i.id === '6/std-s:grades').reason, 'ecarte');

@@ -310,32 +310,40 @@ export function bestCover(problem, { exactMax, maxEvaluations }) {
     return { best, withoutBest, bestIgnoringUnlocks, exact: !overBudget, effort: { candidates: K, evaluated }, hk };
   }
 
-  // Approché : glouton (l'unité qui a le moins de candidats d'abord, l'ingénieur au plus petit coût marginal), puis
-  // retraits, ajouts et échanges d'une escale tant que le coût baisse
+  // Approché : glouton (l'unité qui a le moins de candidats d'abord ; l'ingénieur de la meilleure classe, puis celui
+  // dont le détour, rapporté au nombre d'unités qu'il couvre, est le plus court), puis retraits, ajouts et échanges
+  // d'une escale tant que le coût baisse. Le glouton n'appelle pas evaluate : une couverture partielle n'a pas
+  // d'évaluation (elle laisse des unités sans ingénieur).
+  const approxCost = (mask) => (mask ? nearestNeighbor2Opt(problem.startPos, points, { idxs: bitsOf(mask) }).length : 0) + stopsCost(mask);
+  const allowed = (m, skipIdx) => !(skipIdx >= 0 && m & (1 << skipIdx));
   const greedy = (skipIdx = -1) => {
     let mask = closureOf(forced);
+    if (!allowed(mask, skipIdx)) return null;
     let guard = 0;
     while (!covers(mask) && guard++ < 64) {
       const open = units.filter((u) => !u.cands.some((i) => mask & (1 << i)));
-      open.sort((a, b) => a.cands.length - b.cands.length);
-      const u = open[0];
+      const u = [...open].sort((x, y) => x.cands.length - y.cands.length)[0];
+      const base = approxCost(mask);
       let pick = null;
-      for (const i of [...u.cands].sort((a, b) => a - b)) {
-        if (i === skipIdx) continue;
+      for (const i of [...u.cands].sort((x, y) => x - y)) {
         const m = closureOf(mask | (1 << i));
-        if (skipIdx >= 0 && m & (1 << skipIdx)) continue;
-        // Coût marginal : couverture partielle évaluée comme si elle suffisait
-        const r = evaluate(m, null);
-        evaluated += 1;
-        if (!r) continue;
-        const cand = { mask: m, cls: classOf(m), ev: r };
-        if (better(cand, pick)) pick = cand;
+        if (!allowed(m, skipIdx)) continue;
+        const gain = open.filter((o) => o.cands.some((k) => m & (1 << k))).length;
+        const cand = { mask: m, key: [...classOf(m), (approxCost(m) - base) / gain] };
+        if (!pick || lexCmp(cand.key, pick.key) < 0) pick = cand;
       }
       if (!pick) return null;
       mask = pick.mask;
     }
     if (!covers(mask)) return null;
     let cur = run(mask);
+    if (!cur) {
+      // Couverture refusée à l'évaluation (rangs, effets) : repartir de tous les candidats, les retraits feront le tri
+      let full = forced;
+      for (const i of choosable) if (allowed(closureOf(1 << i), skipIdx)) full |= 1 << i;
+      full = closureOf(full);
+      if (allowed(full, skipIdx) && covers(full)) cur = run(full);
+    }
     if (!cur) return null;
     for (let pass = 0; pass < 50 && evaluated < maxEvaluations; pass++) {
       let next = null;

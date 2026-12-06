@@ -2,7 +2,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bilanEchanges } from './echangesVue.js';
+import { bilanEchanges, groupesEchanges } from './echangesVue.js';
 
 const don = [{ key: 'x', donne: 6, recoit: 1 }];
 
@@ -30,4 +30,16 @@ test('il en manquera encore : la liste, avec la raison de chacun', () => {
 test('rien ne manque : pas de verdict à donner', () => {
   assert.deepEqual(bilanEchanges([]), { total: 0, couverts: 0, suffit: false, restants: [], passages: 0 });
   assert.equal(bilanEchanges(null).total, 0);
+});
+
+test('rangés par type d’échangeur, puis catégorie et grade ; hors échangeur à la fin, groupes vides absents', () => {
+  const p = (key, type, category, grade) => ({ key, label: key, type, category, grade });
+  const g = groupesEchanges([
+    p('donnee', 'Encoded', 'Emission Data', 3), p('thermique5', 'Manufactured', 'Thermic', 5), p('gardien', 'Guardian', null, 2),
+    p('chimique4', 'Manufactured', 'Chemical', 4), p('thermique2', 'Manufactured', 'Thermic', 2),
+  ]);
+  assert.deepEqual(g.map((x) => [x.titre, x.items.map((i) => i.key)]), [
+    ['Manufacturés', ['chimique4', 'thermique2', 'thermique5']], ['Données', ['donnee']], ['Hors échangeur', ['gardien']],
+  ]);
+  assert.deepEqual(groupesEchanges(null), []);
 });

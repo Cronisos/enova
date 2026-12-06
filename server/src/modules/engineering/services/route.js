@@ -245,7 +245,7 @@ export function computeRouteCore(input) {
             travUnits.push(unit);
           } else {
             const ex = [...E.values()].filter((e) => e.region !== H && e.excluded && offers(e.id, grp, B) >= maxT).map((e) => e.id);
-            impossible.push({ id: `${key}:traversee`, planId: plan.id, slot: cm.slot, label: cm.label, reason: ex.length ? 'ecarte' : 'personne', grades: Tg, engineers: ex, labels, text: ex.length ? `Tu as écarté ${ex.map((i) => E.get(i).name).join(', ')} : remets-le pour le G${maxT}.` : `Personne ne fait « ${labels.blueprintLabel} » G${maxT} (${labels.moduleLabel}).` });
+            impossible.push({ id: `${key}:traversee`, planId: plan.id, slot: cm.slot, label: cm.label, reason: ex.length ? 'ecarte' : 'personne', grades: Tg, engineers: ex, labels, text: ex.length ? `Tu as écarté ${ex.map((i) => E.get(i).name).join(', ')} (${toRegion(E.get(ex[0]).region)}) : ${topAll ? `${regionName(H)} ne fait « ${labels.blueprintLabel} » que jusqu’au G${topAll}` : `personne dans ${regionName(H)} ne fait « ${labels.blueprintLabel} »`} (${labels.moduleLabel}). Remets-le pour le G${maxT}${topAll ? `, ou vise le G${topAll} dans le build` : ''}.` : `Personne ne fait « ${labels.blueprintLabel} » G${maxT} (${labels.moduleLabel}).` });
           }
         }
         for (const e of [...E.values()].filter((x) => x.banned && offers(x.id, grp, B) >= 1)) {

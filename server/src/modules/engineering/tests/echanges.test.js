@@ -40,6 +40,7 @@ test('échanges : surplus seulement, matériau au plafond d’abord, même caté
 test('échanges : rien d’échangeable (gardiens), ou pas assez de surplus', () => {
   const [g] = planEchanges([{ key: 'guardian', label: 'Gardien', type: 'Manufactured', grade: 3, category: 'None', missing: 2 }], []);
   assert.deepEqual([g.echangeable, g.reste], [false, 2]);
+  assert.deepEqual([g.type, g.category], ['Manufactured', 'None']); // rangé par type dans le tableau de bord
   const [p] = planEchanges([m('cible', 5, 'Chemical', { missing: 2 })], [m('peu', 4, 'Chemical', { count: 7, max: 150, need: 0 })]);
   assert.deepEqual([p.echanges[0].donne, p.echanges[0].recoit, p.reste], [6, 1, 1]);
 });

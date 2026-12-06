@@ -1,5 +1,6 @@
 // Fenêtre en jeu (/hud/engineering-visit) : la fiche « Chez l'ingénieur ». Le serveur l'ouvre à quai chez un ingénieur qui
-// a des tâches pour tes plans validés, et la ferme au départ ; ✕ la ferme jusqu'au prochain amarrage.
+// a des tâches pour tes plans validés, et la ferme au départ ; ✕ la ferme jusqu'au prochain amarrage. Un départ avec du
+// travail restant la laisse ouverte jusqu'au saut ; un plan modifié depuis sa validation l'ouvre pour le dire.
 
 import { useEffect, useState } from 'react';
 import { PanelOverlay } from '../../core/hud.jsx';

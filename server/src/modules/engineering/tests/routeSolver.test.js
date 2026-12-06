@@ -114,3 +114,18 @@ test('couverture : la classe (traversée, déblocages, étapes) passe avant le c
   assert.equal(res.best.mask, 2, 'le lointain, sans déblocage, plutôt que le proche à débloquer');
   assert.equal(res.bestIgnoringUnlocks.mask, 1);
 });
+
+test('couverture approchée : une couverture partielle n’a pas d’évaluation, et une solution est quand même trouvée', () => {
+  const pts = pointsOf(rng(9), 20);
+  const units = [{ cands: [0, 3] }, { cands: [5] }, { cands: [7, 12, 19] }, { cands: [3, 12] }, { cands: [15, 16] }];
+  const covers = (m) => units.every((u) => u.cands.some((i) => m & (1 << i)));
+  const base = problemOf(pts, units);
+  // Comme le vrai évaluateur : rien pour un ensemble qui laisse une unité sans ingénieur
+  const res = bestCover({ ...base, evaluate: (m, hk) => (covers(m) ? base.evaluate(m, hk) : null) }, { exactMax: 16, maxEvaluations: 200000 });
+  assert.equal(res.exact, false);
+  assert.ok(res.best);
+  assert.ok(covers(res.best.mask));
+  // Pas d'escale inutile : chaque membre retiré, il manque une unité
+  for (const i of bitsOf(res.best.mask)) assert.equal(covers(res.best.mask & ~(1 << i)), false);
+  for (const i of bitsOf(res.best.mask)) assert.ok(!res.withoutBest.get(i) || covers(res.withoutBest.get(i).mask));
+});

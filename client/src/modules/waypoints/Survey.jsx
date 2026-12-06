@@ -6,6 +6,7 @@ import { couleurMinerai } from './oreColors.js';
 import IconeMonde from './IconeMonde.jsx';
 import { isDepleted } from './tabs.js';
 import { shortPlace } from './places.js';
+import { texteForeuses } from './foreuses.js';
 import NomSysteme from '../../core/NomSysteme.jsx';
 
 // Prospection du minage planétaire : d'un coup d'œil, les planètes du système qui valent le déplacement,
@@ -178,7 +179,7 @@ export function WaypointRow({ w, onOpen, place = false }) {
       <i className="rp-pastille" aria-hidden="true" />
       <b className="rp-nom">{w.label}</b>
       {w.siteNumber != null && <span className="rp-eep">EEP {w.siteNumber}</span>}
-      {w.drills != null && <span className="rp-foreuses">{w.drills} foreuse{w.drills > 1 ? 's' : ''}</span>}
+      {w.drills != null && <span className="rp-foreuses">{texteForeuses(w)}</span>}
       {w.unprofitable && <span className="pill pill-bad">pas rentable</span>}
       {isDepleted(w) && <span className="pill pill-warn">tari</span>}
       {w.category !== 'mining' && <span className="rp-type">{w.categoryLabel}</span>}

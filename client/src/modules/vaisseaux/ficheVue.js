@@ -33,15 +33,25 @@ export function badgeIngenierie(r) {
 export const PADS = { S: 'petit', M: 'moyen', L: 'grand' };
 export const padTexte = (p) => (PADS[p] ? `Pad ${p} (${PADS[p]})` : '');
 
-/** Chiffres d'une carte de vaisseau, dans l'ordre : pad, saut, soute, boucliers. Absents : rien (pas de « — » en série). */
-export function chiffresCarte(r) {
+/**
+ * Chiffres d'une carte de vaisseau, dans l'ordre : pad, saut, soute, boucliers, puis celui du tri en cours s'il n'y est
+ * pas (coque, vitesse, rachat) ; le chiffre trié est marqué `tri`. Absents : rien (pas de « — » en série).
+ */
+export function chiffresCarte(r, tri = '') {
   if (!r) return [];
+  // Le chiffre du tri en cours, quand la carte ne le montre pas d'office
+  const plus = {
+    coque: Number.isFinite(r.coque) && { label: 'coque', valeur: unite(r.coque, 'pts') },
+    vitesse: Number.isFinite(r.vitesse) && { label: 'vitesse', valeur: unite(r.vitesse, 'm/s') },
+    rachat: Number.isFinite(r.rachat) && { label: 'rachat', valeur: credits(r.rachat) },
+  }[tri];
   return [
     PADS[r.pad] && { label: 'pad', valeur: r.pad },
     Number.isFinite(r.saut) && { label: 'saut', valeur: unite(r.saut, 'AL', 1) },
     r.soute > 0 && { label: 'soute', valeur: unite(r.soute, 't') },
     r.boucliers > 0 && { label: 'boucliers', valeur: unite(r.boucliers, 'MJ') },
-  ].filter(Boolean);
+    plus,
+  ].filter(Boolean).map((c) => (c.label === tri ? { ...c, tri: true } : c));
 }
 
 /** Résistances en pourcentages entiers, dans l'ordre cinétique, thermique, explosif. */
@@ -181,6 +191,55 @@ export function passeRole(tags, role) {
 export function ordreFlotte(flotte, titre = (s) => s.name || s.model) {
   return [...flotte].sort((a, b) => Number(Boolean(b.current)) - Number(Boolean(a.current))
     || String(a.model).localeCompare(String(b.model), 'fr') || String(titre(a)).localeCompare(String(titre(b)), 'fr'));
+}
+
+/**
+ * Tris de Mes vaisseaux : [libellé, valeur d'après (vaisseau, résumé, titre), du plus grand au plus petit d'abord ?].
+ * « flotte » : l'ordre d'origine (ordreFlotte).
+ */
+export const TRIS_FLOTTE = {
+  flotte: ['Vaisseau actuel, puis modèle'],
+  saut: ['Saut', (s, r) => r?.saut, true],
+  soute: ['Soute', (s, r) => r?.soute, true],
+  boucliers: ['Boucliers', (s, r) => r?.boucliers, true],
+  coque: ['Coque', (s, r) => r?.coque, true],
+  vitesse: ['Vitesse', (s, r) => r?.vitesse, true],
+  ingenierie: ['Modules ingéniérés', (s, r) => r?.ingenierie?.modules, true],
+  rachat: ['Rachat', (s, r) => r?.rachat, true],
+  nom: ['Nom', (s, r, titre) => String(titre(s)), false],
+};
+
+/**
+ * Flotte triée. `inverse` retourne le sens d'origine du tri (saut : du plus petit au plus grand). Un vaisseau sans le
+ * chiffre demandé (configuration jamais lue) reste à la fin dans les deux sens ; à égalité, l'ordre de la flotte.
+ */
+export function trierFlotte(flotte, resumes, tri, inverse = false, titre = (s) => s.name || s.model) {
+  const base = ordreFlotte(flotte, titre);
+  const [, val, grandDabord] = TRIS_FLOTTE[tri] || TRIS_FLOTTE.flotte;
+  if (!val) return inverse ? base.reverse() : base;
+  const sens = grandDabord !== inverse ? -1 : 1;
+  const v = (s) => val(s, resumes?.[s.shipId], titre);
+  const vide = (x) => x == null || (typeof x === 'number' && !Number.isFinite(x));
+  return base
+    .map((s, i) => ({ s, i, x: v(s) }))
+    .sort((a, b) => {
+      if (vide(a.x) || vide(b.x)) return Number(vide(a.x)) - Number(vide(b.x)) || a.i - b.i;
+      const c = typeof a.x === 'string' ? a.x.localeCompare(b.x, 'fr') : a.x - b.x;
+      return c * sens || a.i - b.i;
+    })
+    .map((e) => e.s);
+}
+
+/**
+ * Le vaisseau passe-t-il les filtres du haut ? `pad` : 'S', 'M', 'L' ou '' ; `texte` : cherché dans son nom, son modèle,
+ * son immatriculation et son système ; `besoins` : capacités que son modèle doit toutes avoir (un vaisseau à la
+ * configuration jamais lue ne passe ni la taille ni les capacités : on ne les connaît pas).
+ */
+export function passeFiltres(s, r, { pad = '', texte = '', besoins = [] } = {}, titre = (x) => x.name || x.model) {
+  if (pad && r?.pad !== pad) return false;
+  if (besoins.length && !besoins.every((k) => r?.capacites?.[k])) return false;
+  const t = texte.trim().toLowerCase();
+  return !t || [titre(s), s.model, s.ident, s.system].some((x) => typeof x === 'string' && x.toLowerCase().includes(t));
 }
 
 /**

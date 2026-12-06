@@ -11,6 +11,7 @@ import { extractHash, loadEddb, decodeEdsy, edsyToTargets, findLoadout } from '.
 import { Inventory, MATERIAL_EVENTS } from './inventory.js';
 import { Fleet, mapLoadout, FLEET_EVENTS } from './fleet.js';
 import { planNeeds, sharedStock } from './calc.js';
+import { apparierCibles } from './appariement.js';
 import { buildRankLog, engineerStates, rankView, PLACE_EVENTS } from './ranks.js';
 import { RANK_TABLE, RANK_RULES, RULES_DATE, JOURNAUX_PERIOD, UPDATE_18_08 } from './rankRules.js';
 import { obtainMethod, MAX_BY_GRADE } from './methods.js';
@@ -25,6 +26,7 @@ import { POSITION_EVENTS, positionOf } from './position.js';
 import { dockOf, hostOf, authorIdOf } from './workshop.js';
 import { Itinerary } from './itinerary.js';
 import { dessinVaisseau } from '../../../core/reference/vaisseaux.js';
+import { planToLoadout } from './planLoadout.js';
 
 const MAT_SET = new Set(MATERIAL_EVENTS);
 const FLEET_SET = new Set(FLEET_EVENTS);
@@ -128,6 +130,7 @@ export class EngineeringService {
         } else if (PLACE_SET.has(ev.event)) this.rankEvents.push(placeOf(ev));
       }
       this.fleet = fleet;
+      this.visit?.seed(this.lastDock);
       this.rebuild();
       this.saveInventory().catch((e) => console.error('Inventaire :', e.message));
       // Plans d'avant les commandants : rattachés au commandant le plus vu dans les journaux
@@ -571,12 +574,19 @@ export class EngineeringService {
     return plan;
   }
 
+  /** Ce que vise un plan, au format Loadout : le Constructeur en refait le build (plan importé sans build enregistré). */
+  async planLoadout(id) {
+    const plan = await this.getPlan(id);
+    return planToLoadout(this.requireRef(), plan, this.shipSlots(plan.shipType, plan.shipId, plan.commanderId ?? null));
+  }
+
   /** Assemble la page d'un plan : emplacements, options, cibles, calcul. */
   async planView(id) {
     const ref = this.requireRef();
     const plan = await this.getPlan(id);
     const slots = this.shipSlots(plan.shipType, plan.shipId, plan.commanderId ?? null);
-    const targets = new Map(plan.modules.map((m) => [m.slot, m]));
+    // Entre emplacements équivalents, l’ordre ne compte pas : les cibles vont où le module est déjà monté
+    const targets = apparierCibles(slots, new Map(plan.modules.map((m) => [m.slot, m])));
     const optionSets = {};
     const groups = {};
 
@@ -774,6 +784,7 @@ export class EngineeringService {
         modulesDone: it.view.calc.modulesDone,
         modulesTotal: it.view.calc.modulesTotal,
         missing: it.view.calc.materials.filter((m) => m.missing > 0).map((m) => ({ key: m.key, label: m.label, missing: m.missing })),
+        pieces: piecesAChanger(it.view.slots),
       })),
     };
     return { result, items };
@@ -869,7 +880,18 @@ export class EngineeringService {
           this.prisma.planModule.createMany({ data: modules.map((m) => ({ ...m, planId: existing.id })) }),
           this.prisma.engineeringPlan.update({ where: { id: existing.id }, data: { name } }),
         ]);
-        return { plan, warnings };
+        // Plan validé : il le reste. Le build est la référence, le plan le suit ; sans cela l'itinéraire et la fiche
+        // « Chez l'ingénieur » cesseraient de le suivre sans un mot. La revalidation recalcule l'itinéraire.
+        let revalidated = false;
+        if (this.itin?.savedOf(existing.id)) {
+          try {
+            await this.itin.validate(existing.id);
+            revalidated = true;
+          } catch (err) {
+            console.warn(`Plan « ${name} » remplacé, pas revalidé : ${err.publicMessage || err.message}`);
+          }
+        }
+        return { plan, warnings, revalidated };
       }
       const plan = await this.prisma.engineeringPlan.create({
         data: { shipId: owned ? owned.shipId : null, commanderId: owned ? this.commander() : null, shipType: shipKey, name, modules: { create: modules } },
@@ -954,4 +976,17 @@ export function publicError(status, message) {
   err.status = status;
   err.publicMessage = message;
   return err;
+}
+
+/**
+ * Pièces à changer d'un plan : emplacements où le module visé n'est pas celui à bord (autre module, ou emplacement
+ * vide). À acheter et monter avant toute modification.
+ * @param {object[]} slots emplacements de la vue du plan ({ key, label, size, current, target })
+ * @returns {{ slot, emplacement, taille, module, label, actuel }[]}
+ */
+export function piecesAChanger(slots = []) {
+  const bas = (s) => String(s || '').toLowerCase();
+  return slots
+    .filter((s) => s.target?.module && bas(s.current?.module) !== bas(s.target.module))
+    .map((s) => ({ slot: s.key, emplacement: s.label, taille: s.size ?? null, module: s.target.module, label: s.target.label || s.target.module, actuel: s.current?.module ? s.current.label || s.current.module : null }));
 }

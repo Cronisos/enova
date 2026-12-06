@@ -10,13 +10,14 @@ import { dataPath } from '../../core/paths.js';
 import { isPlainObject, readJsonFile, writeJsonAtomicSync } from '../../core/atomic.js';
 import { currentReference } from '../../core/reference/refdata.js';
 import { GROUPS, loadEddb, extractHash, decodeEdsy, findLoadout } from '../../core/reference/edsy.js';
+import { fdnameIndex, hullModuleIndex } from '../../core/reference/eddbData.js';
 import { boundBuild, boundGrade, decodedToBuild, encodeEdsy, loadoutToBuild, maxCoreBuild, moduleAllowed, moduleOf, stockBuild } from '../../core/reference/edsyBuild.js';
 import { computeStats } from './stats.js';
-import { inaraName, inaraSearch, parseInaraPage } from './inara.js';
+import { inaraName, inaraSearch, parseInaraPage, shipOfModules } from './inara.js';
 import { frenchName, moduleInfo, moduleLabel } from './names.js';
 import { shareText } from './share.js';
 import { ecartBuild } from './ecart.js';
-import { apercuVaisseaux } from './apercu.js';
+import { apercuVaisseaux, capacitesModele } from './apercu.js';
 import { depassements, limitText } from './limites.js';
 import { requireRowId } from '../../core/ids.js';
 import { belongsTo, CommanderTracker } from '../../core/commander.js';
@@ -54,12 +55,12 @@ export default {
 
   async register({ router, prisma, journal, game }) {
     // --- Données de référence (rechargées si l'ingénierie les met à jour) ---
-    let cache = { stamp: null, eddb: null, ref: null, catalogs: new Map() };
+    let cache = { stamp: null, eddb: null, ref: null, catalogs: new Map(), capacites: new Map() };
     function data() {
       const meta = path.join(REF_DIR, 'meta.json');
       const stamp = fs.existsSync(meta) ? fs.statSync(meta).mtimeMs : null;
       if (stamp !== cache.stamp) {
-        cache = { stamp, eddb: stamp ? loadEddb(REF_DIR) : null, ref: stamp ? currentReference(REF_DIR) : null, catalogs: new Map(), apercu: null };
+        cache = { stamp, eddb: stamp ? loadEddb(REF_DIR) : null, ref: stamp ? currentReference(REF_DIR) : null, catalogs: new Map(), apercu: null, capacites: new Map() };
       }
       if (!cache.eddb) throw bad("Données EDSY absentes : ouvre « Mon ingénierie → Données » et télécharge les données de référence.", 503);
       return cache;
@@ -157,6 +158,7 @@ export default {
               class: m.class, rating: m.rating, mtype: m.mtype, mount: m.mount || null, nobp: nobp['*'] ? ['*'] : Object.keys(nobp),
               noexp: noexp['*'] ? ['*'] : Object.keys(noexp), // effets expérimentaux interdits sur ce module ('*' : tous)
               limit: m.limit || null, // famille limitée en nombre (limites.js)
+              grp: data().ref?.groupOf(m.fdname) || null, // groupe d'ingénierie (avertissement « hors de la Bulle »)
               // Relève la limite d'une autre famille (stabilisateur d'armes expérimentales : +1 ou +2 armes expérimentales)
               unlimit: m.unlimit ? { key: m.unlimit, count: Number(m.unlimitcount) || 0 } : null,
             };
@@ -164,7 +166,7 @@ export default {
               const mt = eddb.mtype[m.mtype] || {};
               mtypes[m.mtype] = {
                 name: mt.name,
-                blueprints: (mt.blueprints || []).filter((b) => eddb.blueprint[b]).map((b) => ({ id: b, label: blueprintLabel(eddb.blueprint[b]), maxgrade: eddb.blueprint[b].maxgrade })),
+                blueprints: (mt.blueprints || []).filter((b) => eddb.blueprint[b]).map((b) => ({ id: b, label: blueprintLabel(eddb.blueprint[b]), maxgrade: eddb.blueprint[b].maxgrade, fdname: eddb.blueprint[b].fdname || null })),
                 expeffects: (mt.expeffects || []).filter((x) => eddb.expeffect[x]).map((x) => ({ id: x, label: expLabel(eddb.expeffect[x]) })),
               };
             }
@@ -316,7 +318,17 @@ export default {
     const PADS = { 1: 'S', 2: 'M', 3: 'L' };
     const padDe = (build) => PADS[data().eddb.ship[build.shipId]?.class] ?? null;
 
-    /** Chiffres d'une carte de vaisseau : saut, soute, boucliers, rachat (ceux du jeu quand il les écrit), ingénierie. */
+    /** Ce que le modèle peut embarquer (Rhino, chasseurs, soute Mk II…), calculé une fois par modèle et par version des données. */
+    function capacitesDe(shipId) {
+      const d = data();
+      if (!d.capacites.has(shipId)) d.capacites.set(shipId, capacitesModele(d.eddb, shipId));
+      return d.capacites.get(shipId);
+    }
+
+    /**
+     * Chiffres d'une carte de vaisseau : saut, soute, boucliers, rachat (ceux du jeu quand il les écrit), vitesse,
+     * ingénierie, et ce que son modèle peut embarquer (filtres « Doit pouvoir porter »).
+     */
     function resume({ lo, build }) {
       const s = computeStats(data().eddb, build);
       return {
@@ -324,6 +336,8 @@ export default {
         soute: nombre(lo.CargoCapacity) ?? s.cargo,
         boucliers: s.shields,
         coque: s.armour,
+        vitesse: nombre(s.speed),
+        capacites: capacitesDe(build.shipId),
         rachat: nombre(lo.Rebuy) ?? s.cost.rebuy,
         pad: padDe(build),
         ingenierie: ingenierieDe(lo),
@@ -496,6 +510,32 @@ export default {
       if (count < 100) throw bad("Liste des modules introuvable : enregistre la page « recherche d'équipement » d'Inara (Ctrl+S, HTML uniquement).");
       writeJsonAtomicSync(INARA_FILE, { at: new Date().toISOString(), ids }); // jamais un fichier coupé (core/atomic.js)
       res.json({ modules: count });
+    }));
+
+    /**
+     * Recherche Inara pour des modules donnés par leur nom du jeu (pièces à changer d'un plan d'ingénierie) : sans le
+     * vaisseau, déjà possédé. Corps : { shipType, modules: [noms du jeu] }.
+     */
+    router.post('/inara/modules', wrap(async (req, res) => {
+      const saved = inaraIds();
+      if (!saved) throw bad("Charge d'abord la liste des modules d'Inara.", 409);
+      const { shipType, modules } = req.body || {};
+      if (!Array.isArray(modules) || !modules.length || modules.length > 80 || !modules.every((m) => typeof m === 'string' && m.length <= 80)) throw bad('Liste de modules invalide.');
+      const { eddb } = data();
+      const bas = (s) => String(s || '').toLowerCase();
+      const ship = shipOfModules(Object.values(eddb.ship), shipType, modules, hullModuleIndex);
+      const communs = fdnameIndex(eddb).modules;
+      const coque = ship ? hullModuleIndex(ship) : new Map();
+      const names = [];
+      const inconnus = [];
+      for (const m of modules) {
+        const armure = coque.has(bas(m));
+        const id = armure ? coque.get(bas(m)) : communs.get(bas(m));
+        if (id == null) inconnus.push(m);
+        else names.push(inaraName(moduleOf(eddb, ship, id), { armour: armure, ship: ship?.name || '' }));
+      }
+      const r = inaraSearch(names, saved.ids, game.snapshot().system, null);
+      res.json({ ...r, missing: [...r.missing, ...inconnus] });
     }));
 
     router.post('/inara', wrap(async (req, res) => {

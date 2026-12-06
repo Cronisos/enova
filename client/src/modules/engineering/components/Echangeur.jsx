@@ -4,16 +4,16 @@
 import { int } from '../../../core/format.js';
 import NomSysteme from '../../../core/NomSysteme.jsx';
 import { classeGrade } from '../materiauxVue.js';
-import { bilanEchanges } from '../echangesVue.js';
+import { bilanEchanges, groupesEchanges } from '../echangesVue.js';
 
-const TYPES = { Raw: 'matières premières', Manufactured: 'manufacturés', Encoded: 'données' };
 
 const Grade = ({ g }) => <span className={`grade-badge ${classeGrade(g)}`}>G{g}</span>;
 
 export default function Echangeur({ echanges }) {
   const props = echanges?.propositions || [];
   if (!props.length) return null;
-  const types = Object.entries(echanges.echangeurs || {});
+  const groupes = groupesEchanges(props);
+  const stations = echanges.echangeurs || {};
   const b = bilanEchanges(props);
   return (
     <section data-tuto="ingenierie-tdb-echangeur" className="panel ech">
@@ -42,8 +42,21 @@ export default function Echangeur({ echanges }) {
           <p className="small warn">{b.passages} matériau{b.passages > 1 ? 'x' : ''} demande{b.passages > 1 ? 'nt' : ''} plusieurs passages chez l’échangeur : stock plafonné (détail ci-dessous).</p>
         )}
       </div>
-      <ul className="ech-liste">
-        {props.map((p) => (
+      {groupes.map((g) => (
+        <div key={g.type} className="ech-groupe">
+          <h3>{g.titre}</h3>
+          {stations[g.type] && (
+            <p className="small ech-ou">
+              {stations[g.type].length ? stations[g.type].map((s, i) => (
+                <span key={`${s.station}-${i}`} className="ech-station">
+                  {i > 0 && ' · '}<b>{s.station}</b> (<NomSysteme nom={s.system} />{s.distanceAl != null ? `, ${s.distanceAl.toLocaleString('fr-FR')} al` : ''})
+                  {!s.exact && <span className="muted" title="Type d’après l’économie de la station : aucun échange fait ici"> ?</span>}
+                </span>
+              )) : <span className="muted">Aucun échangeur connu (appris à la première visite d’une station qui en a un)</span>}
+            </p>
+          )}
+          <ul className="ech-liste">
+            {g.items.map((p) => (
           <li key={p.key} className={p.reste ? '' : 'is-couvert'}>
             <div className="ech-cible">
               <span>Manque <b>{int(p.manque)}</b> × <Grade g={p.grade} /> <b>{p.label}</b></span>
@@ -71,23 +84,10 @@ export default function Echangeur({ echanges }) {
             )}
           </li>
         ))}
-      </ul>
-      {types.length > 0 && (
-        <div className="ech-ou">
-          {types.map(([type, liste]) => (
-            <p key={type} className="small">
-              <span className="muted">Échangeur de {TYPES[type] || type} :</span>{' '}
-              {liste.length ? liste.map((s, i) => (
-                <span key={`${s.station}-${i}`} className="ech-station">
-                  {i > 0 && ' · '}<b>{s.station}</b> (<NomSysteme nom={s.system} />{s.distanceAl != null ? `, ${s.distanceAl.toLocaleString('fr-FR')} al` : ''})
-                  {!s.exact && <span className="muted" title="Type d’après l’économie de la station : aucun échange fait ici"> ?</span>}
-                </span>
-              )) : <span className="muted">aucun connu (appris à la première visite d’une station qui en a un)</span>}
-            </p>
-          ))}
-          <p className="small muted">Échangeurs appris dans le journal, à vol d’oiseau depuis {echanges.position || 'la position actuelle'}.</p>
+          </ul>
         </div>
-      )}
+      ))}
+      {Object.keys(stations).length > 0 && <p className="small muted">Échangeurs appris dans le journal, à vol d’oiseau depuis {echanges.position || 'la position actuelle'}.</p>}
     </section>
   );
 }

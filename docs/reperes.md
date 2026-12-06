@@ -30,7 +30,7 @@ orange faible, bleu minerais connus mais pas encore noté, rouge rien d'intéres
 contour orange : l'EEP où le jeu dit que vous êtes). Un clic sur un EEP ouvre sa fiche pour noter ce qu'on y a vu,
 sans créer de repère : « Rien d'intéressant », ou une note de 1 à 10 pour l'EEP entier (il a plusieurs gisements)
 et ses minerais. Un EEP est rentable à partir de 6/10. « Planète out » écarte une planète d'un coup. Les repères de minage existants
-comptent : un repère avec un numéro d'EEP rend cet EEP rentable s'il a 3 foreuses ou plus (ou n'en dit rien), faible
+comptent : un repère avec un numéro d'EEP rend cet EEP rentable s'il a 3 foreuses ou plus (ou n'en dit rien ; une fourchette « 2-3 » compte pour 3), faible
 s'il n'a que 1 ou 2 foreuses ou est « pas rentable ». Un repère vidé ne compte plus, sans tarir les autres : l'EEP
 n'est tari que quand tous ses gisements le sont (de retour quand le dernier revient). Le repère « ⛏ Fin du dernier
 minage » marque une position, pas un gisement : il ne compte pas. Le nom de ses repères compte parmi les
@@ -81,14 +81,14 @@ repères du système (📍 du HUD de minage) range aussi la boussole. Le repère
 **Balayage d'un EEP** (bouton 🎯 du HUD de minage, fenêtre ouverte cachée avec le mode) : le jeu ne donne ni la
 position ni la taille d'un EEP. On marque le centre (« ◎ Je suis au centre »), puis on roule jusqu'au bord du cercle
 (« ◯ Je suis au bord ») : la distance entre les deux donne le rayon. L'app trace alors le parcours le plus court pour
-que le scanner du SRV voie tout le disque, avec sa portée de détection : 1,5 km, mesurée en jeu (un gisement déjà
-trouvé reste affiché jusqu'à 4,5 km, mais il n'est détecté qu'à 1,5 km). Personne ne suit un pointillé au mètre
+que le scanner du SRV voie tout le disque, avec sa portée de détection : 1,95 km, relevée en jeu (un gisement déjà
+trouvé reste affiché jusqu'à 4,5 km, mais il n'est détecté qu'à 1,95 km ; la première mesure donnait 1,5 km). Personne ne suit un pointillé au mètre
 près : les cercles sont espacés avec une **marge de conduite de 300 m** (`MARGE_SUIVI`), comme si le scanner portait
-1,2 km. Le premier cercle passe à 1,2 km à l'intérieur du bord, chaque cercle suivant 2,4 km plus près du centre ; à
+1,65 km. Le premier cercle passe à 1,65 km à l'intérieur du bord, chaque cercle suivant 3,3 km plus près du centre ; à
 300 m du pointillé, d'un côté ou de l'autre, toute la bande du cercle est encore vue et ses tranches s'allument (avant,
 à 190 m du pointillé une bande au bord restait non vue et la tranche n'atteignait jamais ses 90 %). S'il reste au centre
-un disque plus grand que la marge, un passage au centre (EEP de 4,6 km : un cercle à 3,4 km, puis un à 1 km). Le dernier
-cercle a de la marge quand il voit aussi le centre : tout rayon entre bord − 1,2 km et 1,2 km convient ; la fenêtre
+un disque plus grand que la marge, un passage au centre (EEP de 4,6 km : un cercle à 2,95 km, puis le centre). Le dernier
+cercle a de la marge quand il voit aussi le centre : tout rayon entre bord − 1,65 km et 1,65 km convient ; la fenêtre
 affiche le plus court, et « Tout est vu ✓ » si tu roules ailleurs dans la marge. La fenêtre montre le disque vu de dessus, nord en haut, sous le
 rayon de l'EEP en gros et en orange : les tranches de 10° déjà balayées en orange, le cercle à suivre en pointillés au milieu de sa route (bande de ± 300 m, verte quand tu roules dedans, presque
 transparente quand tu en sors),
@@ -129,7 +129,7 @@ le cercle en cours, où tu en es du tour (« Un quart du tour · 27 % »), l'éc
 à moins de 150 m près, plus et les cercles laisseraient des trous, sinon « Écarte-toi du centre : 500 m »), et une
 flèche vers un point du cercle 600 m devant toi.
 Le sens du tour se déduit de ta façon de tourner. Ce que le scanner a vu est compté sur une grille de 200 × 200 cases
-au plus : chaque position en SRV marque tout ce qui est à moins de 1,5 km, trajet du centre au bord compris. Les
+au plus : chaque position en SRV marque tout ce qui est à moins de 1,95 km, trajet du centre au bord compris. Les
 détours pour aller miner comptent donc, et le tour n'est fini que quand chaque tranche est vue à 90 %, pas quand on
 repasse au point de départ. Seul le SRV balaie : en vaisseau ou à pied, rien ne compte. Calcul dans
 `server/src/modules/waypoints/sweep.js`.
@@ -138,7 +138,7 @@ repasse au point de départ. Seul le SRV balaie : en vaisseau ou à pied, rien n
 la position est prise au clic, mais **rien n'est enregistré avant ✓ OK** (✕ abandonne) ; un repère déjà posé à moins de
 150 m est repris et mis à jour au lieu d'être recréé (`POST /waypoints/brouillon`, puis `/waypoints/brouillon/valider`). Un repère de minage là où tu
 es, nommé d'après le minerai raffiné depuis le repère d'avant (« Repère » sinon). Il s'ouvre dans un tiroir collé à gauche de la
-fenêtre de balayage (à gauche du Top 10 s'il est ouvert). En mode souris : le nombre de foreuses (1 à 6) et le minerai
+fenêtre de balayage (à gauche du Top 10 s'il est ouvert). En mode souris : le nombre de foreuses (1 à 6 ; deux chiffres voisins cliqués l'un après l'autre font une fourchette, « 2-3 », pour une place estimée à l'œil, gardée dans `drills` et `drillsMax`, `foreuses.js`) et le minerai
 s'enregistrent au clic ; le numéro d'EEP se tape au pavé et s'enregistre à ✓ OK. En SRV, le jeu ne donne jamais ce
 numéro : tapé une fois, il complète l'EEP balayé et ses repères, et les repères suivants le prennent seuls.
 Minerai : les minerais de **cet EEP** lus sur son panneau de cible (📷, en tête), les 12 courants d'un clic, ou
@@ -291,7 +291,7 @@ journal compte pour une tonne. Le jeu n'écrit pas la soute du vaisseau tant qu'
 dernier relevé et des transferts, dans l'état du jeu partagé par tous les modules (Coup d'œil compris). Il n'écrit pas non plus la capacité du SRV : la jauge utilise le plus gros
 chargement vu. Une session survit à un redémarrage de l'app.
 
-Le HUD de minage de l'overlay (590 px de large) montre, dans l'ordre, la soute du SRV, celle du vaisseau et le taux, valeurs centrées dans leur case. Au survol de la case du vaisseau, la ligne du bas du HUD (« Soute ») liste ce que contient sa soute, la plus grosse ligne d'abord (Hélium 135 t, Iridium 40 t… : la soute suivie par `core/gameState.js`, transferts du SRV compris), sans que rien ne bouge ni ne s'agrandisse ; ce qui était à bord avant de partir en SRV, que le jeu ne détaille pas, s'affiche en « non détaillé ». Le ↺ à côté du chrono (deux clics) remet le temps à zéro, et seulement le temps : soutes, compteurs et taux ne bougent pas ; il existe dans tous les HUD de mode. La case du SRV clignote en
+Le HUD de minage de l'overlay (590 px de large) montre, dans l'ordre, la soute du SRV, celle du vaisseau et le taux, valeurs centrées dans leur case. En SRV s'ajoute une quatrième case, **Carburant** : le pourcentage du réservoir du SRV, lu dans `Status.json` (`Fuel.FuelReservoir`, en tonnes ; 0,6 t pour un Rhino plein, 0,23 t/h en roulant, soit 2 h 38, mesuré le 1er déc. 2026 ; le journal n'en dit rien). Verte, contour rouge sous 40 %. Sous 25 %, ou dès que les boucliers du SRV tombent, c'est l'alerte : la case et tout le cadre clignotent en rouge une dizaine de secondes puis restent rouges, de nouveau à chaque pour cent perdu, et la ligne du bas dit quoi faire (plein par synthèse ou retour au vaisseau). À sec, le SRV perd ses boucliers puis se détruit avec son pilote ; le jeu ne prévient que par le son. Calcul dans `server/src/modules/waypoints/srvFuel.js`, envoyé avec la position (`srvFuel` de `GET /here` et de `waypoints:here`), textes dans `carburantVue.js`. Au survol de la case du vaisseau, la ligne du bas du HUD (« Soute ») liste ce que contient sa soute, la plus grosse ligne d'abord (Hélium 135 t, Iridium 40 t… : la soute suivie par `core/gameState.js`, transferts du SRV compris), sans que rien ne bouge ni ne s'agrandisse ; ce qui était à bord avant de partir en SRV, que le jeu ne détaille pas, s'affiche en « non détaillé ». Le ↺ à côté du chrono (deux clics) remet le temps à zéro, et seulement le temps : soutes, compteurs et taux ne bougent pas ; il existe dans tous les HUD de mode. La case du SRV clignote en
 rouge au-delà de 60 t : il est temps de vider dans le vaisseau. Celle du vaisseau prend un contour rouge discret, sans
 clignoter, quand il y reste moins de 70 t de place (SRV compris).
 

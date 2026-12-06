@@ -134,6 +134,9 @@ export default {
 
     r.get('/plans/:id', wrap(async (req, res) => res.json(await svc.planView(req.params.id))));
 
+    // Ce que vise le plan, au format Loadout : le Constructeur de builds en refait un build (par son API)
+    r.get('/plans/:id/loadout', wrap(async (req, res) => res.json(await svc.planLoadout(req.params.id))));
+
     r.patch('/plans/:id', wrap(async (req, res) => {
       const p = await svc.getPlan(req.params.id);
       const data = {};
@@ -203,6 +206,11 @@ export default {
     // Ingénieurs : faits publics (data/engineers.json), état lu dans le journal, épingle
     r.get('/engineers', wrap(async (req, res) => {
       res.json(svc.itin.engineers());
+    }));
+
+    // Ce que la Bulle ne fait pas jusqu'au bout (lu par le constructeur de builds, pour prévenir avant de viser trop haut)
+    r.get('/portee', wrap(async (req, res) => {
+      res.json(svc.itin.portee());
     }));
 
     r.get('/engineers/:id', wrap(async (req, res) => {

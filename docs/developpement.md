@@ -422,7 +422,8 @@ qui change le schéma. Au lancement, `server/dbPush.mjs` :
   suivantes sont appliquées comme pour tout le monde.
 
 Migrations : `0001_initial` (schéma de départ) ; `0002_commandant_des_vaisseaux` (colonne `commanderId` sur
-`ShipNickname`, `EngineeringPlan` et `Build` ; `ShipNickname` passe à la clé `(commanderId, shipId)`). Les lignes
+`ShipNickname`, `EngineeringPlan` et `Build` ; `ShipNickname` passe à la clé `(commanderId, shipId)`) ;
+`0003_fourchette_de_foreuses` (colonne `drillsMax` sur `Waypoint`, vide pour les repères existants). Les lignes
 d'avant gardent leurs données avec `commanderId` vide, puis l'app les rattache au commandant le plus vu dans les
 journaux dès que l'historique est relu.
 

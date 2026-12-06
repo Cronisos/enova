@@ -60,7 +60,7 @@ Les signes retenus :
 
 | Mode proposé | Signes |
 |---|---|
-| Minage Rhino | vaisseau pris avec un grand hangar (`largebuggybay`, celui du Rhino), Rhino sorti, ou tonne raffinée en SRV |
+| Minage Rhino | vaisseau pris avec un grand hangar Mk II (`mkiilargebuggybay`, celui du Rhino ; ou le grand hangar offert, `…_free`), Rhino sorti, ou tonne raffinée en SRV |
 | Minage vaisseau | vaisseau équipé de lasers de minage ou de prospection, astéroïde prospecté, drone de prospection, ou tonne raffinée en vaisseau |
 | Combat | prime, ou victoire en zone de conflit |
 | Sauvetage | capsule de survie ramassée, ou livraison de sauvetage |

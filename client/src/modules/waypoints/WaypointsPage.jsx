@@ -12,6 +12,7 @@ import { MiningHistory, MiningPanel } from './MiningSession.jsx';
 import { isDepleted, tabOf } from './tabs.js';
 import { echapRemonte, uneFois } from './gardes.js';
 import { groupByPlace, shortPlace } from './places.js';
+import { nombreForeuses, texteForeuses } from './foreuses.js';
 import { EepView, findPlanet, OnlineChoice, OnlineLine, PlanetView, SystemsView, SystemView, useOnlineSetting, useSurvey, WaypointRow } from './Survey.jsx';
 import { CapturesPanel } from './Captures.jsx';
 import GuideRessources from './GuideRessources.jsx';
@@ -34,7 +35,7 @@ const waypointPath = (id) => `${BASE}/repere/${id}`;
 
 /** Formulaire de description d'un repère (nom, type, notes). */
 function Describe({ w, categories, onSaved, onCancel }) {
-  const [f, setF] = useState({ label: w.label, category: w.category, notes: w.notes, siteNumber: w.siteNumber ?? '', drills: w.drills ?? '' });
+  const [f, setF] = useState({ label: w.label, category: w.category, notes: w.notes, siteNumber: w.siteNumber ?? '', drills: nombreForeuses(w) });
   const isMining = f.category === 'mining';
   const [erreur, setErreur] = useState(null); // échec de l'enregistrement : affiché sous le formulaire, la saisie reste
   async function save(e) {
@@ -60,7 +61,8 @@ function Describe({ w, categories, onSaved, onCancel }) {
           </label>
           <label>
             Nombre de foreuses
-            <input type="number" min="1" max="999" value={f.drills} onChange={(e) => setF({ ...f, drills: e.target.value })} placeholder="ex. 4" />
+            <input type="text" inputMode="numeric" maxLength={9} value={f.drills} onChange={(e) => setF({ ...f, drills: e.target.value })} placeholder="ex. 4, ou 3-4"
+              title="Un nombre, ou deux nombres qui se suivent pour une estimation (3-4)" />
           </label>
         </>
       )}
@@ -183,7 +185,7 @@ function WaypointView({ ctx, crumbsFor }) {
               <h2>📍 {w.label}</h2>
               <span className="pill pill-info">{w.categoryLabel}</span>
               {w.siteNumber != null && <span className="pill pill-eep">EEP {w.siteNumber}</span>}
-              {w.drills != null && <span className="pill pill-info">{w.drills} foreuse{w.drills > 1 ? 's' : ''}</span>}
+              {w.drills != null && <span className="pill pill-info">{texteForeuses(w)}</span>}
               {w.unprofitable && <span className="pill pill-bad">pas rentable</span>}
               {isDepleted(w) && <span className="pill pill-warn">tari</span>}
             </div>

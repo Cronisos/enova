@@ -5,10 +5,11 @@
 
 import { surfaceRoute, turn } from './geo.js';
 
-// Portée de détection du scanner du SRV (m), mesurée en jeu le 7 nov. 2026 : un gisement apparaît à 1,5 km. Il reste
-// affiché jusqu'à 4,5 km une fois trouvé, mais c'est la détection qui compte. La marge de conduite (MARGE_SUIVI) se
-// prend sur l'espacement des cercles, pas sur cette portée.
-export const SCAN = 1500;
+// Portée de détection du scanner du SRV (m) : un gisement apparaît à 1,95 km (valeur relevée en jeu par Cro le
+// 30 nov. 2026 ; la première mesure, du 7 nov., donnait 1,5 km). Il reste affiché jusqu'à 4,5 km une fois trouvé, mais
+// c'est la détection qui compte. La marge de conduite (MARGE_SUIVI) se prend sur l'espacement des cercles, pas sur
+// cette portée.
+export const SCAN = 1950;
 export const SECTORS = 36; // tranches de 10° par cercle
 const DONE = 0.9; // part d'une tranche balayée pour la compter faite
 const MAX_CELLS = 200; // cellules par côté de la grille de couverture
@@ -215,7 +216,7 @@ export class Sweep {
         const p = project(c, w, c.planetRadius);
         return {
           id: w.id, label: w.label, category: w.category, x: p.x, y: p.y, d: p.d,
-          ore: w.ore || null, drills: w.drills ?? null,
+          ore: w.ore || null, drills: w.drills ?? null, drillsMax: w.drillsMax ?? null,
           depleted: Boolean(w.depletedAt), unprofitable: Boolean(w.unprofitable), auto: Boolean(w.auto),
         };
       })

@@ -220,7 +220,7 @@ Les pages sont rangées par ce que veut faire le joueur, dans un seul plan : `cl
   `/activites`, `/powerplay`, `/outils`), sauf Mes vaisseaux (sa page est la flotte) et Ingénierie (le tableau de bord).
 - **Onglets** : chaque rubrique montre en haut de ses pages les mêmes pages que le menu (`core/Onglets.jsx`), et une
   sous-rubrique les siennes en dessous (Builds : Mes builds · Nouveau build · Comparer). Une rubrique qui est elle-même
-  une page a son onglet en tête (Mes vaisseaux · Builds). Les rubriques restent
+  une page a son onglet en tête (Mes vaisseaux · Porte-vaisseaux · Builds). Les rubriques restent
   séparées : rien de l'ingénierie dans Mes vaisseaux, et l'inverse (`navigation.test.js` le vérifie).
 - **Accueil** (`core/Home.jsx`, `core/accueilVue.js` testé) : un tableau de bord « Maintenant », sans boutons de
   menu (les menus sont en haut). « À faire maintenant » reprend les rappels du Coup d'œil (données à vendre, primes,

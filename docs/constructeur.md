@@ -18,11 +18,13 @@ Nécessite les données de référence (Mon ingénierie → Données).
   compartiment, Mk II comprise là où le jeu l'accepte). Tri par saut, soute, compartiments, points d'emport,
   vitesse, défense, prix ou nom ; filtre par taille et par nom. « Créer un build » ouvre l'éditeur sur ce vaisseau
   neuf (`/builder/nouveau?modele=<id EDSY>`). **Doit pouvoir porter** (cases à cocher, toutes exigées) : Rhino (seul
-  le grand hangar de véhicule planétaire le porte), SRV, hangar SRV Mk II, chasseurs, chasseurs Mk II, soute Mk II,
+  le grand hangar de véhicule planétaire Mk II le porte), SRV, chasseurs, chasseurs Mk II, soute Mk II,
   drones de minage Mk II, passagers, cabines de luxe, compartiments militaires. Calculé d'après les modules que le jeu
   accepte dans au moins un compartiment (`moduleAllowed`) ; chaque carte en montre les pastilles, et ses modules
   **exclusifs** (réservés à quatre vaisseaux au plus : SCO Mk II du Caspian, propulseurs Mk II du Kestrel…).
-  Pour chaque emplacement : module, modification, grade, effet expérimental. Seuls les modules possibles dans
+  Pour chaque emplacement : module, modification, grade, effet expérimental. Un grade que la Bulle ne fait pas (seulement
+  à Colonia, à 22 000 al) est signalé : dans la liste des grades, sous les réglages avec un bouton « Passer en G… », et
+  dans la liste des emplacements (`client/src/modules/builder/portee.js`, liste lue auprès de l'ingénierie). Seuls les modules possibles dans
   l'emplacement sont proposés (taille, soutes réservées…). **Limites du jeu** (`server/src/modules/builder/limites.js`,
   champ `limit` d'EDSY) : un seul générateur de boucliers, booster FSD gardien, collecteur de carburant, raffinerie,
   intercepteur FSD, hangar à chasseurs, contrôleur multi-drones, ordinateur d'appontage, assistance de
@@ -69,6 +71,10 @@ Nécessite les données de référence (Mon ingénierie → Données).
   liste, les configs du même vaisseau que la 1re viennent d'abord.
 - **Dans Ingénierie → Nouveau plan → Importer un build**, « Un de mes builds » crée le plan : matériaux
   possédés et manquants pour passer de la config actuelle à ce build.
+- **Un plan a toujours son build** : un lien EDSY ou un export JSON collé directement dans Ingénierie est aussi
+  enregistré dans les builds, rattaché au même vaisseau. Sur la page d'un plan, « Ouvrir le build » ouvre ce build
+  (même nom, même vaisseau) ; s'il manque (plan fait avant, ou à la main), il est créé depuis ce que vise le plan
+  (`GET /modules/engineering/plans/:id/loadout`, relu par l'import du Constructeur).
 - Pas encore fait : import et export **Coriolis**.
 
 **Noms des vaisseaux** : « Nommer » (Mes vaisseaux, ou le constructeur) donne un nom à un

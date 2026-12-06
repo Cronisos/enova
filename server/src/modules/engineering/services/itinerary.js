@@ -10,12 +10,13 @@ import { remainingSteps } from './calc.js';
 import { engineerStates } from './ranks.js';
 import { RANK_TABLE, RANK_RULES } from './rankRules.js';
 import { ITINERARY_RULES, ITINERARY_DATE, ITINERARY_PERIOD, ROUTE_SETTINGS, PROGRESS_STATES } from './itineraryRules.js';
-import { canonicalBlueprint, maxGradeOf, offersOf, regionOf } from './engineerData.js';
+import { canonicalBlueprint, maxGradeOf, offersOf, porteeHorsBulle, regionOf } from './engineerData.js';
 import { JsonStore } from './jsonStore.js';
 import { snapshot, validationState, validateValidatedFile, emptyValidated, targetsOf, fingerprintOf } from './validation.js';
 import { deducePins, effectivePin, validatePinsFile, emptyPins } from './pins.js';
 import { parentNeedsClimb, itemCheck } from './unlock.js';
 import { computeRouteCore } from './route.js';
+import { apparierCibles, replacerTaches } from './appariement.js';
 import { distanceLy, START_POINTS } from './position.js';
 import { remoteWorkshopHere } from './workshop.js';
 import { strictBody, inputError, engineerIdParam } from './input.js';
@@ -84,6 +85,11 @@ export class Itinerary {
 
   warnings() {
     return [this.validated, this.pins, this.route].map((s) => s.notice()).filter(Boolean);
+  }
+
+  /** Modifications que la Bulle ne fait pas jusqu'au bout (aucune donnée de référence : liste vide). */
+  portee() {
+    return this.idx && this.ref ? porteeHorsBulle(this.ref, this.idx) : [];
   }
 
   // --- Épingles ---
@@ -276,7 +282,8 @@ export class Itinerary {
     const slots = this.svc.shipSlots(plan.shipType, plan.shipId, plan.commanderId ?? null);
     const bySlot = new Map(slots.map((s) => [s.key, s]));
     const out = [];
-    for (const t of plan.modules) {
+    // Même appariement que la page du plan (emplacements équivalents : l’ordre ne compte pas)
+    for (const t of apparierCibles(slots, new Map(plan.modules.map((m) => [m.slot, m]))).values()) {
       if (!t.blueprint || !(t.grade >= 1)) continue;
       const s = bySlot.get(t.slot);
       const target = { module: t.module, blueprint: t.blueprint, grade: t.grade, experimental: t.experimental };
@@ -400,16 +407,23 @@ export class Itinerary {
       }
       // Cases faites et manques, à jour (l'ordre et les choix, eux, datent du calcul)
       const currentOf = new Map();
+      // Itinéraire calculé avant un échange entre modules identiques : chaque tâche suit sa cible (appariement.js)
+      const vers = new Map();
+      const partout = [...result.parts.flatMap((x) => x.stops).flatMap((s) => s.tasks), ...result.remote];
       for (const p of result.plans) {
         const plan = byId.get(p.id);
-        if (plan && ref) for (const m of this.modulesOf(plan)) currentOf.set(`${p.id}/${m.slot}`, m);
+        if (!plan || !ref) continue;
+        const mods = this.modulesOf(plan);
+        for (const m of mods) currentOf.set(`${p.id}/${m.slot}`, m);
+        const slots = this.svc.shipSlots(plan.shipType, plan.shipId, plan.commanderId ?? null);
+        vers.set(p.id, replacerTaches(partout.filter((x) => x.planId === p.id), new Map(mods.map((m) => [m.slot, m.target])), slots));
       }
       const stateOfTask = (t) => {
         if (t.kind === 'reference') {
           const f = idx.byId.get(t.for);
           return this.stateOf(f?.name)?.progress ? 'fait' : 'a-faire';
         }
-        const m = currentOf.get(`${t.planId}/${t.slot}`);
+        const m = currentOf.get(`${t.planId}/${vers.get(t.planId)?.get(t.slot) ?? t.slot}`);
         if (!m) return 'a-faire';
         const c = m.current;
         if (t.kind === 'effet') return c?.experimental && String(c.experimental).toLowerCase() === String(m.target.experimental).toLowerCase() ? 'fait' : 'a-faire';

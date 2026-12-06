@@ -309,7 +309,7 @@ export const PARCOURS_INGENIERIE = [
       {
         cible: t('iti-depart'),
         titre: 'Le point de départ',
-        texte: 'D’où part le trajet : ta position, Sol, Colonia, ou la base d’un ingénieur que tu choisis dans la liste. « Ma position » est grisée tant que l’app ne sait pas où tu es.',
+        texte: 'D’où part le trajet : ta position, Sol, Colonia, ou la base d’un ingénieur à choisir dans une seconde liste. « Ma position » est grisée tant que l’app ne sait pas où tu es.',
       },
       {
         cible: t('iti-calculer'),
@@ -319,21 +319,21 @@ export const PARCOURS_INGENIERIE = [
       {
         cible: t('iti-resume'),
         titre: 'Le résumé du calcul',
-        texte: 'D’où et quand l’itinéraire a été calculé, ce qui a changé depuis, et ses chiffres. Un bouton « Recalculer » peut t’y proposer de repartir de ta position.',
+        texte: 'Les chiffres du trajet : escales, distance, ingénieurs à débloquer, modules faisables à distance. Si tu as bougé depuis le calcul, un bouton « Recalculer » propose de repartir de ta position. « Comment c’est calculé » déplie les explications.',
       },
       {
         cible: t('iti-distance'),
-        titre: 'À distance, quand tu veux',
+        titre: 'À distance, sans se déplacer',
         texte: 'Ce que tu peux faire sans aller chez l’ingénieur, depuis une station qui propose l’atelier à distance. À distance, ton rang ne monte pas et aucun effet expérimental ne se pose.',
       },
       {
         cible: t('iti-escale'),
         titre: 'Une escale',
-        texte: 'Qui, où, et ce que tu vas y faire. Les cases se cochent toutes seules pendant que tu joues. « Fiche » ouvre la page de l’ingénieur. « Ne pas y passer » l’écarte et relance le calcul.',
+        texte: 'Une ligne par escale : l’ingénieur, son système, la distance, et ce qui s’y fait en résumé. Un clic l’ouvre : les travaux regroupés, qui se cochent tout seuls pendant que tu joues, la fiche de l’ingénieur, et « Ne pas y passer » qui l’écarte et relance le calcul. « Tout le détail » déplie le reste.',
       },
       {
         titre: 'En jeu',
-        texte: 'Quand tu es à quai chez un ingénieur qui a des tâches pour toi, une fiche « Chez l’ingénieur » s’ouvre par-dessus le jeu. Elle s’affiche aussi en haut de cette page.',
+        texte: 'Quand tu es à quai chez un ingénieur qui a des tâches pour toi, une fiche « Chez l’ingénieur » s’ouvre par-dessus le jeu : avancement, travaux regroupés, alerte rouge à chaque erreur. Elle s’affiche aussi en haut de cette page.',
       },
     ],
   },

@@ -144,20 +144,35 @@ Le jeu met ses relevés à jour avec du retard : un gain peut n'apparaître qu'a
 
 À quai à la base d'un ingénieur qui a des tâches dans le dernier itinéraire calculé, pour un plan validé et non
 modifié, la fenêtre « 🔧 Chez … » s'ouvre par-dessus le jeu (`/hud/engineering-visit`), et la même fiche s'affiche en
-tête de la page Itinéraire : « Ici tu dois faire » (chaque module, ses grades cochés en direct — `G1 ✓ · ▸G2 · G3`,
-▸ = grade commencé —, l'effet, 🔒 tant que le plan n'est pas posé, sinon l'effet serait effacé) et « Cela va te coûter »
-(matériaux de l'escale comparés à ton inventaire du moment). Elle ne s'ouvre qu'en direct (jamais à la relecture du
-journal), jamais sans tâche ; elle se ferme au départ, au chargement d'une partie, à l'arrêt du jeu, et ✕ la ferme
-jusqu'au prochain amarrage.
+tête de la page Itinéraire : une barre d'avancement (modules finis, part des étapes faites : chaque grade et chaque
+effet compte pour une), puis les travaux **regroupés** — les modules au travail identique sur une seule ligne
+(« 5 × 0A Booster de boucliers · Résistance augmentée G1→G5 + effet Armature renforcée »), avec un carré par module
+(vert : fait, couleur d'accent : en cours, gris : à faire) et le grade en cours —, enfin les matériaux de ce qu'il **reste**
+à faire ici (compté au rang 5, comparé à l'inventaire du moment) : « ✓ Matériaux réunis », ou seulement ce qui manque
+(la liste entière se déplie sur la page). Elle ne s'ouvre qu'en direct (jamais à
+la relecture du journal ; serveur relancé à quai : au premier événement du jeu), jamais sans tâche ; elle se ferme au
+départ, au chargement d'une partie, à l'arrêt du jeu, et ✕ la ferme jusqu'au prochain amarrage.
+
+- **Départ avec du travail restant** : s'il reste des modules à faire ici sur le vaisseau piloté, la fiche reste ouverte
+  au décollage, bandeau rouge « Départ avec N modules encore à faire ici », jusqu'au saut ou à ✕.
+- **Plan modifié depuis sa validation** : la fiche s'ouvre pour le dire (elle restait fermée, sans un mot) et propose
+  « Revalider », qui recalcule l'itinéraire. Un plan validé remplacé par l'enregistrement de son build (constructeur)
+  est revalidé tout seul : le build est la référence.
+- **Emplacements équivalents** : les cibles sont appariées comme dans l'itinéraire (`appariement.js`). Entre modules
+  identiques, la modification n'est pas liée à l'emplacement : poser « Robuste » sur un booster plutôt que sur son
+  voisin n'est pas une erreur tant que le plan en veut encore un, et la tâche suit (`replacerTaches`).
 
 - **Plan affiché** : celui du vaisseau que tu pilotes, sinon le premier qui a des tâches ici ; le choix « Plan … » le
   change à la main, jusqu'au départ, sans tenir compte du vaisseau piloté.
 - **Modules montés sur un autre vaisseau** (pour sauter plus loin) : si le vaisseau piloté n'est pas celui du plan et
   porte le même module, c'est lui qui est lu, et la fiche le dit (« sur le vaisseau que tu pilotes ») ; sinon elle dit
   d'amener le vaisseau du plan ou d'y monter le module.
-- **Avant** : « ⚠ Il porte … G3 + effet « … » : le 1er G1 de … les efface, sans retour » (R7).
-- **Après chaque application** : remplacement prévu (✓), effet ou grades effacés hors du plan (⚠), application sur un
-  module qu'aucune tâche d'ici ne vise alors qu'une tâche du même plan reste à faire (⚠). « Compris » efface l'alerte.
+- **Avant** : « ⚠ Porte … G3 + effet « … » : effacé au 1er G1 de …, sans retour » (R7) ; « ⚠ Le vaisseau piloté ne
+  porte aucun module de ce plan ».
+- **Après chaque application** : remplacement prévu (✓), effet ou grades effacés hors du plan (⚠), modification qui
+  n'est pas celle du plan sur un module du plan (⚠, avec celle que le plan prévoit), effet expérimental qui n'est pas
+  celui du plan (⚠), grade au-delà du plan (⚠), application sur un module qu'aucune tâche d'ici ne vise alors qu'une
+  tâche du même plan reste à faire (⚠). La même erreur répétée ne fait qu'une alerte ; « Compris » l'efface.
 - **Limites de cette version** : pas de suivi des modules physiques à travers l'entrepôt et les transferts (un module
   rangé puis ressorti n'est reconnu que par son type), coût tel que calculé par l'itinéraire, rien d'enregistré (tout
   tient jusqu'au départ).

@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { engApi } from '../api.js';
+import { engApi, assurerBuildDuPlan } from '../api.js';
 import { api } from '../../../core/api.js';
 import { shipTitle } from '../../../core/ShipNickname.jsx';
 
@@ -40,6 +40,9 @@ function ImportPanel({ fleet, onDone }) {
     setMsg(null);
     try {
       const r = await engApi.importBuild(text.trim(), shipId === '' ? null : Number(shipId));
+      // Lien ou JSON collé ici : le build est aussi rangé dans les builds, rattaché au même vaisseau (sinon le plan
+      // existerait sans build, introuvable dans le Constructeur). Constructeur absent : le plan suffit.
+      if (!buildId) await assurerBuildDuPlan(r.plan).catch(() => {});
       if (r.warnings?.length) window.alert(`Build importé, avec des remarques :\n\n${r.warnings.join('\n')}`);
       onDone(r.plan.id);
     } catch (err) {

@@ -25,6 +25,7 @@ export const PLAN = Object.freeze([
     // Sa propre page est la flotte (module vaisseaux), pas une page de cartes
     cartes: false,
     enfants: [
+      { id: 'porte-vaisseaux', titre: 'Porte-vaisseaux', icone: '⛴', chemin: '/vaisseaux/porte-vaisseaux', description: 'Position, tritium, soute, finances, entretien' },
       {
         id: 'builds', titre: 'Builds', icone: '◇', chemin: '/builder', description: 'Tes builds, en créer, les comparer',
         enfants: [

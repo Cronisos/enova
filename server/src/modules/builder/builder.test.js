@@ -8,7 +8,7 @@ import { REF_DIR } from '../../core/reference/download.js';
 import { loadEddb, decodeEdsy, extractHash } from '../../core/reference/edsy.js';
 import { decodedToBuild, encodeEdsy, loadoutToBuild, maxCoreBuild, moduleAllowed, stockBuild, buildToDecoded } from '../../core/reference/edsyBuild.js';
 import { computeStats, massCurve, effectiveResistance } from './stats.js';
-import { inaraName, inaraSearch, parseInaraPage } from './inara.js';
+import { inaraName, inaraSearch, parseInaraPage, shipOfModules } from './inara.js';
 import { ingenierieDe } from './index.js';
 
 const eddb = fs.existsSync(`${REF_DIR}/edsy/eddb.js`) ? loadEddb(REF_DIR) : null;
@@ -288,7 +288,10 @@ withEdsy('boucliers comme EDSY : pips SYS, recharge bridée par le distributeur 
 withEdsy('aperçu des vaisseaux : capacités (Rhino, soute Mk II, chasseurs…) et modules exclusifs', async () => {
   const { apercuVaisseaux } = await import('./apercu.js');
   const par = new Map(apercuVaisseaux(eddb).map((v) => [v.name, v]));
-  // Rhino : seulement là où le grand hangar de véhicule planétaire est accepté
+  // Rhino : seulement là où le grand hangar de véhicule planétaire Mk II est accepté (le grand hangar d'avant, lui,
+  // se monte sur l'Anaconda ou le Krait Mk II, et ne porte pas le Rhino)
+  assert.equal(par.get('Anaconda').capacites.rhino, false);
+  assert.equal(par.get('Krait Mk II').capacites.rhino, false);
   assert.equal(par.get('Type-11 Prospector').capacites.rhino, true);
   assert.equal(par.get('Panther Clipper Mk II').capacites.rhino, true);
   assert.equal(par.get('Python').capacites.rhino, false);
@@ -305,4 +308,15 @@ withEdsy('aperçu des vaisseaux : les caches du calcul (fiches, modules permis) 
   const liste = apercuVaisseaux(eddb);
   // Sans les caches partagés (une fiche seule) : la même chose
   for (const v of liste.slice(0, 5)) assert.deepEqual(apercuVaisseau(eddb, v.id), v, v.name);
+});
+
+test('vaisseau des pièces : par son nom du jeu, sinon par son blindage (plan « federal_corvette », données « federation_corvette »)', () => {
+  const ships = [
+    { fdname: 'Python', coque: ['python_armour_grade1'] },
+    { fdname: 'Federation_Corvette', coque: ['federation_corvette_armour_reactive'] },
+  ];
+  const hull = (s) => new Map(s.coque.map((n, k) => [n, k]));
+  assert.equal(shipOfModules(ships, 'python', [], hull).fdname, 'Python');
+  assert.equal(shipOfModules(ships, 'federal_corvette', ['hpt_heatsinklauncher_turret_tiny', 'Federation_Corvette_Armour_Reactive'], hull).fdname, 'Federation_Corvette');
+  assert.equal(shipOfModules(ships, 'federal_corvette', ['hpt_heatsinklauncher_turret_tiny'], hull), null);
 });

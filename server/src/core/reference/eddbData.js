@@ -86,12 +86,19 @@ export function fdnameIndex(eddb) {
  * (mtype.blueprints). Sans nom, la modification sans nom Frontier de son type (Exposing Seeker, wpn_exp), comme
  * EDSY (getFdevImportMap).
  * @param {object|null} sheet fiche du module (moduleOf)
+ * Le même nom écrit pour un autre groupe (LifeSupport_LightWeight, MC_Overcharged : les noms des plans d'ingénierie,
+ * là où le journal dit Misc_LightWeight, Weapon_Overcharged) est reconnu par sa fin, si une seule modification admise
+ * la porte.
  * @returns {string|null} null : nom inconnu ou non admis par ce type
  */
 export function blueprintFor(eddb, sheet, fdname) {
   const allowed = eddb.mtype?.[sheet?.mtype]?.blueprints || [];
   if (!fdname) return allowed.find((k) => eddb.blueprint?.[k] && !eddb.blueprint[k].fdname) || null;
-  return (fdnameIndex(eddb).blueprintsAll.get(lower(fdname)) || []).find((k) => allowed.includes(k)) || null;
+  const exact = (fdnameIndex(eddb).blueprintsAll.get(lower(fdname)) || []).find((k) => allowed.includes(k));
+  if (exact) return exact;
+  const fin = (n) => lower(n).split('_').pop();
+  const memeFin = allowed.filter((k) => eddb.blueprint?.[k]?.fdname && fin(eddb.blueprint[k].fdname) === fin(fdname));
+  return memeFin.length === 1 ? memeFin[0] : null;
 }
 
 /**

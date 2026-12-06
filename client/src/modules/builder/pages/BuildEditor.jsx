@@ -7,6 +7,8 @@ import { dec1, dec2 } from '../../../core/format.js';
 import { shipTitle } from '../../../core/ShipNickname.jsx';
 import { useGardeModifs } from '../../../core/gardeModifs.js';
 import { empreinteBuild, modifie, texteRemarques } from '../brouillon.js';
+import { api } from '../../../core/api.js';
+import { avertissementPortee, indexPortee } from '../portee.js';
 
 /** Choix du point de départ : vaisseau d'origine, un de mes vaisseaux, ou un lien EDSY. */
 function Starter({ onBuild }) {
@@ -113,7 +115,7 @@ function variants(list) {
 }
 
 /** Modification, grade et effet expérimental du module de l'emplacement choisi. */
-function Engineering({ value, catalog, onChange }) {
+function Engineering({ value, catalog, onChange, portee }) {
   const mod = value?.modid ? catalog.modules[value.modid] : null;
   const mt = mod ? catalog.mtypes[mod.mtype] : null;
   const blueprints = mt && !mod.nobp.includes('*') ? mt.blueprints.filter((b) => !mod.nobp.includes(b.id)) : [];
@@ -123,7 +125,10 @@ function Engineering({ value, catalog, onChange }) {
   const noexp = mod.noexp || [];
   const effects = noexp.includes('*') ? [] : mt.expeffects.filter((x) => !noexp.includes(x.id));
   const set = (patch) => onChange({ ...value, ...patch });
+  // Grade qui ne se fait pas dans la Bulle : prévenu ici, avec le repli
+  const loin = bp ? avertissementPortee(portee, mod.grp, bp.fdname, value.grade) : null;
   return (
+    <>
     <div className="form-actions builder-eng" data-tuto="builds-ingenierie">
       <select value={value.bpid || ''} onChange={(e) => {
         const b = blueprints.find((x) => x.id === e.target.value);
@@ -134,7 +139,10 @@ function Engineering({ value, catalog, onChange }) {
       </select>
       {bp && (
         <select value={value.grade} onChange={(e) => set({ grade: Number(e.target.value) })}>
-          {Array.from({ length: bp.maxgrade }, (_, i) => i + 1).map((g) => <option key={g} value={g}>G{g}</option>)}
+          {Array.from({ length: bp.maxgrade }, (_, i) => i + 1).map((g) => {
+            const a = avertissementPortee(portee, mod.grp, bp.fdname, g);
+            return <option key={g} value={g}>G{g}{a ? ` (${a.court})` : ''}</option>;
+          })}
         </select>
       )}
       {bp && effects.length > 0 && (
@@ -144,6 +152,13 @@ function Engineering({ value, catalog, onChange }) {
         </select>
       )}
     </div>
+    {loin && (
+      <p className="builder-loin">
+        <span>{loin.texte}</span>
+        {loin.bulleMax > 0 && <button className="btn btn-ghost" onClick={() => set({ grade: loin.bulleMax })}>Passer en G{loin.bulleMax}</button>}
+      </p>
+    )}
+    </>
   );
 }
 
@@ -151,32 +166,33 @@ function Engineering({ value, catalog, onChange }) {
  * Module d'un emplacement, en court : nom coloré par type (par note A → E pour les modules de base, comme les cases du
  * choix), modification à part.
  */
-function slotSummary(value, catalog, groupKey) {
+function slotSummary(value, catalog, groupKey, portee) {
   const mod = value?.modid ? catalog.modules[value.modid] : null;
-  if (!mod) return { label: '— vide —', color: MUTED, eng: '' };
+  if (!mod) return { label: '— vide —', color: MUTED, eng: '', loin: null };
   const mt = catalog.mtypes[mod.mtype];
   const bp = mt?.blueprints.find((b) => b.id === value.bpid);
   const exp = mt?.expeffects.find((x) => x.id === value.expid);
   const color = (groupKey === 'component' && RATING_COLORS[mod.rating]) || typeColor(catalog, mod.mtype);
-  return { label: mod.label, color, eng: bp ? `G${value.grade} ${bp.label}${exp ? ` · ${exp.label}` : ''}` : '' };
+  return { label: mod.label, color, eng: bp ? `G${value.grade} ${bp.label}${exp ? ` · ${exp.label}` : ''}` : '', loin: bp ? avertissementPortee(portee, mod.grp, bp.fdname, value.grade) : null };
 }
 
 // Emplacement de base avec sa taille maximale (« Générateur 5 ») ; le blindage n'a pas de taille
 const slotName = (slot, groupKey) => (groupKey === 'component' && slot.label !== 'Blindage' && slot.size ? `${slot.label} ${slot.size}` : slot.label);
 
 /** Emplacements du vaisseau, par groupe : un clic choisit celui à équiper. */
-function SlotList({ catalog, build, selected, onSelect, groups }) {
+function SlotList({ catalog, build, selected, onSelect, groups, portee }) {
   return catalog.groups.filter((g) => groups.includes(g.key) && catalog.slots[g.key].length).map((g) => (
     <div key={g.key} className="builder-group">
       <h3>{g.label}</h3>
       {catalog.slots[g.key].map((slot, i) => {
-        const s = slotSummary(build.slots[g.key][i], catalog, g.key);
+        const s = slotSummary(build.slots[g.key][i], catalog, g.key, portee);
         const active = selected.g === g.key && selected.i === i;
         return (
           <button key={i} className={`builder-slot ${active ? 'is-active' : ''}`} onClick={() => onSelect({ g: g.key, i })}>
             <span className="builder-slot-size" title={slotName(slot, g.key)}>{shortSlot(slotName(slot, g.key))}</span>
             <span className="builder-slot-mod" style={{ color: s.color }}>{s.label}</span>
             {s.eng && <span className="builder-slot-eng">{s.eng}</span>}
+            {s.loin && <span className="builder-slot-eng builder-slot-loin" title={s.loin.texte}>G{build.slots[g.key][i].grade} : {s.loin.court}</span>}
           </button>
         );
       })}
@@ -212,7 +228,7 @@ function limitesAtteintes(catalog, build, here) {
  * classe (la plus grande en haut) et une case par note (A → E). Un clic équipe le module. Un module que le jeu
  * refuserait ici (famille limitée déjà au maximum : un seul générateur de boucliers…) est grisé.
  */
-function ModulePicker({ slot, groupKey, value, catalog, onChange, atteintes = {} }) {
+function ModulePicker({ slot, groupKey, value, catalog, onChange, atteintes = {}, portee }) {
   const pick = (modid) => onChange(modid ? { modid, bpid: null, grade: 0, expid: null } : null);
   const current = value?.modid;
   const summary = slotSummary(value, catalog, groupKey);
@@ -223,7 +239,7 @@ function ModulePicker({ slot, groupKey, value, catalog, onChange, atteintes = {}
         <span style={{ color: summary.color }}>{summary.label}</span>
         {groupKey !== 'component' && current && <button className="btn btn-ghost" onClick={() => pick(null)}>Vider</button>}
       </div>
-      {value && <Engineering value={value} catalog={catalog} onChange={onChange} />}
+      {value && <Engineering value={value} catalog={catalog} onChange={onChange} portee={portee} />}
       {/* Le type du module équipé en tête, puis les autres */}
       {optionGroups(slot.options, catalog).sort((a, b) => (b.mtype === catalog.modules[current]?.mtype) - (a.mtype === catalog.modules[current]?.mtype)).map((g) => {
         const vs = variants(g.list);
@@ -273,6 +289,11 @@ export default function BuildEditor() {
   const [build, setBuild] = useState(null);
   const [meta, setMeta] = useState({ id: null, gameShipId: '', notes: '' });
   const [catalog, setCatalog] = useState(null);
+  // Ce que la Bulle ne fait pas jusqu'au bout (ingénierie) ; sans données de référence : pas d'avertissement
+  const [portee, setPortee] = useState(null);
+  useEffect(() => {
+    api('/modules/engineering/portee').then((l) => setPortee(indexPortee(l))).catch(() => {});
+  }, []);
   const [fleet, setFleet] = useState([]);
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null); // échec d'un appel (statistiques, enregistrement…)
@@ -280,6 +301,7 @@ export default function BuildEditor() {
   // statistiques qui suit ne les efface pas ; elles restent jusqu'au build suivant (ou ✕)
   const [warnings, setWarnings] = useState(null);
   const [saved, setSaved] = useState(null);
+  const [planSuivi, setPlanSuivi] = useState(null); // { nom, itineraire } : plan d’ingénierie mis à jour par le dernier enregistrement (itineraire : plan validé, itinéraire recalculé)
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false); // un double clic ne lance qu'un enregistrement
   // Empreinte de la dernière version enregistrée ou chargée (brouillon.js) : changements non enregistrés si elle diffère
@@ -392,6 +414,20 @@ export default function BuildEditor() {
   // Emplacement choisi, ramené au premier s'il n'existe pas sur ce vaisseau
   const pickSlot = catalog.slots[selected.g]?.[selected.i] ? selected : { g: 'component', i: 0 };
 
+  // Plan d’ingénierie tiré de ce build (même vaisseau, même nom) : il suit le build à chaque enregistrement. Un plan
+  // fait à la main, ou venu d’un autre build, n’est pas touché.
+  async function suivrePlan(r, gameShipId) {
+    setPlanSuivi(null);
+    if (gameShipId == null || !r?.edsy || !r?.name) return;
+    try {
+      const plans = await api('/modules/engineering/plans');
+      const plan = plans.find((p) => p.shipId === gameShipId && String(p.name).startsWith(`${r.name} · `));
+      if (!plan) return;
+      const imp = await api('/modules/engineering/import', { method: 'POST', body: { text: r.edsy, shipId: gameShipId } });
+      setPlanSuivi({ nom: plan.name, itineraire: !!imp?.revalidated });
+    } catch { /* ingénierie indisponible : le build est enregistré, le plan se réimporte à la main */ }
+  }
+
   async function save(asNew = false) {
     if (savingRef.current) return; // un enregistrement est déjà en cours (double clic)
     savingRef.current = true;
@@ -406,6 +442,7 @@ export default function BuildEditor() {
       // Les remarques d'import suivent le build sur sa nouvelle adresse (la page s'y recharge)
       if (r.id !== meta.id) navigate(`/builder/build/${r.id}`, { replace: true, state: warnings ? { remarques: warnings } : undefined });
       setMeta((m) => ({ ...m, id: r.id }));
+      suivrePlan(r, body.gameShipId);
     } catch (e) {
       setError(e.message);
     } finally {
@@ -472,7 +509,7 @@ export default function BuildEditor() {
         {result?.edsy && <a className="btn btn-ghost" data-tuto="builds-edsy" href={result.edsy} target="_blank" rel="noopener noreferrer">Ouvrir dans EDSY ↗</a>}
         {nonEnregistre
           ? <span className="small warn">Modifications non enregistrées</span>
-          : saved && <span className="small good">Enregistré à {saved.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</span>}
+          : saved && <span className="small good">Enregistré à {saved.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}{planSuivi ? ` · plan d’ingénierie mis à jour${planSuivi.itineraire ? ', itinéraire recalculé' : ''}` : ''}</span>}
         {error && <span className="bad small">{error}</span>}
         {warnings && (
           <span className="small warn">
@@ -496,6 +533,7 @@ export default function BuildEditor() {
       <div className="builder-layout">
         <section className="panel builder-picker" data-tuto="builds-choix" ref={pickerRef}>
           <ModulePicker
+            portee={portee}
             key={`${pickSlot.g}-${pickSlot.i}`}
             slot={catalog.slots[pickSlot.g][pickSlot.i]}
             groupKey={pickSlot.g}
@@ -508,10 +546,10 @@ export default function BuildEditor() {
         <section className="panel builder-ship" data-tuto="builds-emplacements">
           <div className="builder-ship-cols">
             <div>
-              <SlotList catalog={catalog} build={build} selected={pickSlot} onSelect={choisirEmplacement} groups={['hardpoint', 'utility', 'component']} />
+              <SlotList portee={portee} catalog={catalog} build={build} selected={pickSlot} onSelect={choisirEmplacement} groups={['hardpoint', 'utility', 'component']} />
             </div>
             <div>
-              <SlotList catalog={catalog} build={build} selected={pickSlot} onSelect={choisirEmplacement} groups={['internal', 'military']} />
+              <SlotList portee={portee} catalog={catalog} build={build} selected={pickSlot} onSelect={choisirEmplacement} groups={['internal', 'military']} />
               <label className="form builder-notes" data-tuto="builds-notes">
                 Notes
                 <textarea rows={3} value={meta.notes} onChange={(e) => setMeta({ ...meta, notes: e.target.value })} />

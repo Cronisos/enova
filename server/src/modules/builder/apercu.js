@@ -147,7 +147,7 @@ function souteMax(c, shipId) {
 
 /**
  * Ce que le vaisseau peut embarquer, d'après les modules que le jeu accepte dans ses compartiments : SRV et Rhino
- * (hangar « Large », le seul qui le porte), chasseurs, soute Mk II, contrôleur multi-drones de minage Mk II,
+ * (grand hangar Mk II, le seul qui le porte ; le grand hangar d'avant porte le Scarabée et le Scorpion), chasseurs, soute Mk II, contrôleur multi-drones de minage Mk II,
  * passagers et cabines de luxe, hangars Mk II ; et ses modules exclusifs (réservés à ce seul vaisseau ou à quelques-uns).
  * Les clés de `capacites` sont celles des cases à cocher de la page (ApercuVaisseaux.jsx).
  */
@@ -163,7 +163,7 @@ function capacitesDe(c, shipId) {
   const a = (mtype, nom = null) => liste.filter((m) => m.mtype === mtype && (!nom || nom.test(m.name || '')));
   const vehicules = (l) => Math.max(0, ...l.map((m) => m.vslots || 0));
   const srv = a('ipvh');
-  const rhino = a('ipvh', /Large/);
+  const rhino = a('ipvh', /Mk II/);
   const capacites = {
     srv: srv.length > 0,
     rhino: rhino.length > 0,
@@ -180,6 +180,11 @@ function capacitesDe(c, shipId) {
   const exclusifs = [...new Set(liste.filter((m) => m.reserved?.[shipId] && m.mtype !== 'cbh' && Object.keys(m.reserved).length <= 4)
     .map((m) => frenchName(m)))].sort((x, y) => x.localeCompare(y, 'fr'));
   return { capacites, srvMax: vehicules(srv), rhinoMax: vehicules(rhino), exclusifs };
+}
+
+/** Ce qu'un modèle peut embarquer (clés de `capacites`), pour les filtres de Mes vaisseaux ; null : modèle inconnu. */
+export function capacitesModele(eddb, shipId) {
+  return eddb.ship[shipId] ? capacitesDe(contexte(eddb), shipId).capacites : null;
 }
 
 /** Fiche d'aperçu d'un vaisseau ; `c` : caches du calcul en cours (apercuVaisseaux), sinon les siens. */

@@ -32,7 +32,7 @@
    fois) et les plans faisables tout de suite. Seuls les plans ajoutés y sont, chacun en carte (image, nom, modèle,
    avancement) ; « − Retirer » l'en sort sans le supprimer. « Ajouter un plan » ouvre une modale : un clic sur un de
    tes autres plans l'ajoute, ou « Créer un nouveau plan ». Le tableau « Ce qui manque » est rangé comme les échangeurs (catégorie, grade).
-   **Échangeur de matériaux** (sous « Ce qui manque ») : en tête, le verdict, en tournure impersonnelle : « Échanges suffisants » si tous les échanges proposés couvrent ce qui manque, sinon « Échanges insuffisants » avec la liste de ce qui reste à collecter et pourquoi (ne s'échange pas, rien à donner, pas assez à donner). Puis, pour chaque matériau manquant, quoi donner chez l'échangeur,
+   **Échangeur de matériaux** (sous « Ce qui manque ») : en tête, le verdict, en tournure impersonnelle : « Échanges suffisants » si tous les échanges proposés couvrent ce qui manque, sinon « Échanges insuffisants » avec la liste de ce qui reste à collecter et pourquoi (ne s'échange pas, rien à donner, pas assez à donner). Puis trois parties, une par échangeur (Matières premières, Manufacturés, Données ; `groupesEchanges`, testé), chacune avec ses échangeurs connus les plus proches et ses matériaux dans l'ordre de l'échangeur (catégorie, grade) ; ce qui ne relève d'aucun échangeur vient à la fin. Pour chaque matériau manquant, quoi donner chez l'échangeur,
    en ne prenant que ce que les plans n'utilisent pas ; d'abord un matériau à son plafond (perdu à la prochaine
    collecte), puis la même catégorie (sans pénalité), puis le moins cher. Lots entiers comme au comptoir (13,5 pour 1 :
    2 donnés pour 27). Taux du dépôt des règles (`regles/echangeurs.js` : monter d'un grade 6 pour 1, descendre 1 pour
@@ -301,7 +301,31 @@ d'ingénieur, le grade ou la qualité sont illisibles est comptée à part (« 1
 et une séquence qui en contient une n'est pas vérifiée (elle a pu faire monter le rang). Dans les journaux de référence :
 aucune (863 applications, qualité de 0,2 à 1, grade de 1 à 5).
 
+**Modules identiques** : entre deux modules identiques d'une même classe, la modification non plus n'est pas liée à
+l'emplacement (cinq boosters « Résistance augmentée » et deux « Robuste » : peu importe lesquels). Une tâche d'un
+itinéraire calculé avant un tel échange suit sa cible (`replacerTaches`) : cases faites et fiche restent justes sans
+recalcul.
+
+**Emplacements équivalents** (`services/appariement.js`) : entre emplacements de même groupe, même taille et mêmes
+restrictions, l'ordre des modules ne compte pas. Un plan qui veut un multicanon en A et un laser en B est satisfait par
+l'inverse : les cibles sont redistribuées vers les emplacements où le module est déjà monté (page du plan, tableau de bord,
+itinéraire). Les cibles enregistrées ne bougent pas, l'empreinte de validation non plus.
+**Plan tiré d'un build** : à chaque enregistrement d'un build du constructeur, le plan du même vaisseau qui porte son nom
+(« nom du build · modèle ») est réimporté ; un plan fait à la main ou venu d'un autre build n'est pas touché.
+
+**Pièces à changer** (tableau de bord, `piecesAChanger` dans `service.js`, `piecesVue.js`) : pour chaque plan, les modules
+visés qui ne sont pas à bord, regroupés (« 7 × 5D Renfort de coque »), avec ce qu'ils remplacent ; le nombre figure aussi
+sur la carte du plan. « Où les acheter (Inara) » ouvre la recherche d'équipement d'Inara pour ces seules pièces, autour du
+système actuel : l'adresse vient du constructeur (`POST /modules/builder/inara/modules`, liste Inara chargée dans Builds).
+
 ### Itinéraire d'ingénierie
+
+**Page** (`pages/RoutePage.jsx`, `routeGroupes.js`) : réglages sur une ligne (plans, départ, calcul), chiffres du trajet, puis la
+**carte** (`client/src/core/carteRoute/RouteMap.jsx`, la même que la route du Powerplay) : le départ, une étape par
+ingénieur, les escales faites allumées, le vaisseau sur l'escale en cours (anneau d'avancement) ou à mi-chemin avec
+des flèches tant que le joueur n'est pas dans son système. Dessous, une ligne par escale (ingénieur, système, distance,
+résumé par type de module) ; un clic l'ouvre : travaux identiques regroupés (« 5 × Booster de boucliers : … »),
+déblocage, matériaux. Le détail module par module, les règles et les explications du calcul sont repliés.
 
 Une fois un plan **validé**, l'app calcule l'itinéraire pour faire toutes ses modifications depuis ta position : « le
 plus proche est X dans Y, puis Z… », avec pour chaque escale ce que tu y feras, l'état de l'ingénieur (débloqué, rang,
@@ -344,7 +368,10 @@ le moins d'étapes de déblocage (invité 1, connu 2, à découvrir 3 et la mont
 ensemble ; chaque ensemble d'ingénieurs qui couvre le travail est classé puis évalué (affectation des grades, ordre,
 effets, vaisseaux) jusqu'à ce qu'aucun suivant ne puisse faire mieux. Au-delà de 16 points, ou de 200 000 évaluations :
 glouton puis retraits, ajouts et échanges d'une escale, ordre par plus proche voisin puis 2-opt et Or-opt ; le résultat
-le dit (`exact: false`). Parties, dans l'ordre : ta région (ingénieurs prêts : débloqués ou invités), « à préparer »
+le dit (`exact: false`). Le glouton choisit d'après la classe puis le détour rapporté aux unités couvertes, sans évaluer
+de couverture partielle (l'évaluation complète la refuse toujours) : il n'évalue que des ensembles qui couvrent tout.
+**Hors de la Bulle** : `GET /modules/engineering/portee` liste les modifications dont le grade le plus haut n'est proposé
+qu'à Colonia (`porteeHorsBulle`, faits publics) ; le constructeur s'en sert pour prévenir. Parties, dans l'ordre : ta région (ingénieurs prêts : débloqués ou invités), « à préparer »
 (à faire inviter ou découvrir, chaque parrain avant son filleul), la traversée, et le retour.
 
 **Régions (R11)** : la Bulle et Colonia (1 000 al autour de Sol et de Colonia ; ailleurs, la plus proche, et la réponse
@@ -439,8 +466,13 @@ contredit ta saisie, ou une nouvelle).
 11. R15 : sens de l'état « Acquainted » (compté comme « connu »).
 12. R16b : le jeu refuse-t-il des propulseurs ou un bouclier trop légers pour la coque ? Les compartiments réservés
     sont-ils ceux de coriolis ?
-13. Noms français du service « atelier à distance », des plans (« Résistance thermique » ou « bouclier antithermique »)
-    et des rangs (EDMC).
+13. Noms français du service « atelier à distance » et des rangs (EDMC). Les noms des modifications et des effets
+    expérimentaux sont désormais ceux du jeu (`core/reference/labels.js` : `BLUEPRINT_KEY_LABELS`, `SPECIAL_GAME_LABELS`,
+    repris d'ED-Board et vérifiés sur 18 effets que le jeu écrit dans le journal). Restent des noms maison : la
+    modification « Basse consommation améliorée » du générateur de boucliers, « Capacité étendue » de la soute, et une
+    dizaine d'effets (Hi-Cap, Multi-servos, Super Capacitors, Recycling Cell, Ion disruptor, Drag munitions, FSD
+    interrupt…) ; un effet vu dans le journal prend toujours le nom que le jeu y écrit. Les noms des modules, eux,
+    sont encore des noms maison (« Booster de boucliers » : le jeu dit « Survolteur de bouclier »).
 14. Gain de rang d'un effet expérimental : inconnu, compté 0 (chez l'hôte s'il existe).
 15. Données : réputation demandée par Liz Ryder et Zacariah Nemo ; montants de Juri Ishmaak et de Bris Dekker ; MarketID
     de Chloe Sedesi ; osmium et painite « extraits » : un objet acheté est-il refusé ?

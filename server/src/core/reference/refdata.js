@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { REF_DIR, SHIP_IMAGES, readMeta, recoverInterruptedReplace, verifyReference } from './download.js';
 import {
-  BLUEPRINT_LABELS, SPECIAL_LABELS, SPECIAL_NAME_LABELS, GROUP_LABELS, RAW_LABELS, STANDARD_SLOTS, HARDPOINT_SIZES, HARDPOINT_LABELS,
+  BLUEPRINT_LABELS, BLUEPRINT_KEY_LABELS, SPECIAL_LABELS, SPECIAL_NAME_LABELS, GROUP_LABELS, RAW_LABELS, STANDARD_SLOTS, HARDPOINT_SIZES, HARDPOINT_LABELS,
 } from './labels.js';
 import { loadEddb } from './eddbData.js';
 import { vaisseauxEdsy } from './vaisseauxEdsy.js';
@@ -370,7 +370,7 @@ function buildReference(dir) {
 
     blueprintLabel(key) {
       const b = blueprints[key];
-      return b ? BLUEPRINT_LABELS[b.name] || b.name : key;
+      return b ? BLUEPRINT_KEY_LABELS[key] || BLUEPRINT_LABELS[b.name] || b.name : key;
     },
 
     /** Noms français vus dans le journal (ExperimentalEffect_Localised), prioritaires. */

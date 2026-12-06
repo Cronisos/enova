@@ -21,6 +21,11 @@ export const PARCOURS_VAISSEAUX = [
         texte: 'Aucun vaisseau pour l’instant, c’est normal sur une app neuve. Lance le jeu une fois : ta flotte apparaîtra ici toute seule.',
       },
       {
+        cible: '[data-tuto="vaisseaux-reglages"]',
+        titre: 'Trier et chercher',
+        texte: '« Trier par » range ta flotte par saut, soute, boucliers… et le bouton d’à côté retourne le sens. « Taille » ne garde qu’un pad, « Recherche » trouve un nom, un modèle ou un système. « Doit pouvoir porter » ne garde que les modèles qui acceptent tout ce que tu coches, le Rhino par exemple.',
+      },
+      {
         cible: '[data-tuto="vaisseaux-filtres"]',
         titre: 'Filtrer par modèle',
         texte: 'Un bouton par modèle de vaisseau. Clique sur l’un d’eux pour ne voir que ceux-là, par exemple tes trois Anaconda. « Tous » remet la flotte entière.',

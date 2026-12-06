@@ -1,8 +1,9 @@
 // Carte de la route façon rapport Discord du squadron : fond étoilé, route courbe, systèmes validés allumés,
 // Forteresses en hexagone, et le vaisseau sur le système en cours avec sa jauge de progression. Au-delà de 12 systèmes,
-// la route serpente sur plusieurs lignes (routeTrace.js).
+// la route serpente sur plusieurs lignes (routeTrace.js). Dans core : la route du Powerplay et l'itinéraire d'ingénierie
+// s'en servent (un module n'importe jamais l'autre).
 
-import { compact } from '../../core/format.js';
+import { compact } from '../format.js';
 import shipImage from '../../assets/vaisseau-rapport.png';
 import { partSemaine, placesFleches, positionVaisseau } from './routeTransit.js';
 import { W, poseVaisseau, trace } from './routeTrace.js';
@@ -105,10 +106,11 @@ function Node({ step, k, last, index, frac, merits, g }) {
   const stroke = done || current ? C.a : '#5d586a';
   const ring = 2 * Math.PI * 25;
   const color = current ? '#fff' : done ? C.b : '#a8a2b2';
-  const lines = nameLines(step.name);
+  // step.lignes : libellé imposé sur deux lignes (itinéraire d'ingénierie : l'ingénieur, puis son système)
+  const lines = step.lignes || nameLines(step.name);
   return (
     <g>
-      <title>{`${step.name}${merits ? ` · ${compact(merits)} mérites cette semaine` : ''}`}</title>
+      <title>{step.titre || `${step.name}${merits ? ` · ${compact(merits)} mérites cette semaine` : ''}`}</title>
       <g filter={done || current ? 'url(#mh-glow)' : undefined}>
         {fort
           ? <polygon points={hexagon(x, y, r)} fill={fill} stroke={stroke} strokeWidth="2" />
@@ -189,15 +191,18 @@ function Fleches({ depart, arrivee, g }) {
  * système complet et avance vers le suivant au fil de la semaine, sans y arriver avant le passage ; des flèches bleues
  * le montrent, et une bulle le dit (routeTransit.js, même règle que la carte Discord).
  * `passage` : fin de la semaine en cours (ms), ou null pour une semaine passée (pas de bulle).
+ * `enRoute` : le vaisseau n'est pas encore au système en cours : il est dessiné à mi-chemin depuis le précédent, avec
+ * les flèches (itinéraire d'ingénierie). `legende` : texte du bas, à la place de « OBJECTIF : … ».
  */
-export default function RouteMap({ steps, progress, systems, passage = null }) {
+export default function RouteMap({ steps, progress, systems = [], passage = null, enRoute = false, legende = null }) {
   const last = steps.length - 1;
   const g = trace(steps.length);
   const H = g.H;
   const gained = new Map(systems.map((s) => [s.system, s.merits]));
   const { index, frac } = progress;
   const enAttente = passage != null && index > 0 && index <= last && steps[index - 1]?.declared;
-  const end = positionVaisseau({ index, frac, last, enAttente, semaine: partSemaine(passage) });
+  const trajet = enRoute && !enAttente && index > 0 && index <= last;
+  const end = trajet ? (index - 0.5) / last : positionVaisseau({ index, frac, last, enAttente, semaine: partSemaine(passage) });
   const [cx, cy] = g.curve(last ? Math.min(index, last) / last : 0);
   return (
     <svg className="mh-map" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Avancée de la route">
@@ -216,14 +221,15 @@ export default function RouteMap({ steps, progress, systems, passage = null }) {
       </defs>
       <polyline points={trail(g, 0, 1)} fill="none" stroke="#fff" strokeOpacity=".28" strokeWidth="2" strokeDasharray="3 9" strokeLinecap="round" />
       {end > 0 && <polyline points={trail(g, 0, end)} fill="none" stroke={C.b} strokeWidth="6" filter="url(#mh-glow)" />}
-      {enAttente && <Fleches depart={(index - 1) / last} arrivee={index / last} g={g} />}
+      {(enAttente || trajet) && <Fleches depart={(index - 1) / last} arrivee={index / last} g={g} />}
       {steps.map((s, k) => (
-        <Node key={s.name} step={s} k={k} last={last} index={index} frac={frac} merits={gained.get(s.name) || 0} g={g} />
+        <Node key={`${k}-${s.name}`} step={s} k={k} last={last} index={index} frac={frac} merits={gained.get(s.name) || 0} g={g} />
       ))}
-      {index < steps.length && <path d={`M${cx.toFixed(1)} ${(cy - 32).toFixed(1)} l-7 -12 h14 Z`} fill={C.b} opacity={index === 0 || enAttente ? 0 : 1} />}
+      {index < steps.length && <path d={`M${cx.toFixed(1)} ${(cy - 32).toFixed(1)} l-7 -12 h14 Z`} fill={C.b} opacity={index === 0 || enAttente || trajet ? 0 : 1} />}
       {passage != null && steps.map((s, k) => (s.declared ? <Attente key={`attente-${s.name}`} k={k} last={last} passage={passage} g={g} /> : null))}
       <Ship t={end} g={g} />
-      {index < steps.length && (
+      {legende && <text x={W - 24} y={H - 12} textAnchor="end" style={HUD} fontSize="15" fill={C.b} letterSpacing="1">{legende}</text>}
+      {!legende && index < steps.length && (
         <text x={W - 24} y={H - 12} textAnchor="end" style={HUD} fontSize="15" fill={C.b} letterSpacing="1">
           {enAttente
             ? `EN ROUTE VERS ${steps[index].name.toUpperCase()} · OUVERT AU PASSAGE DU ${jour(passage).toUpperCase()}`

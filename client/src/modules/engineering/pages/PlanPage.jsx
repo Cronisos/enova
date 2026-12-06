@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { engApi, useEngineeringRefresh } from '../api.js';
+import { engApi, useEngineeringRefresh, assurerBuildDuPlan } from '../api.js';
 import ShipImage from '../../../core/ShipImage.jsx';
 import MaterialTable from '../components/MaterialTable.jsx';
 import { int, pct } from '../../../core/format.js';
@@ -8,6 +8,8 @@ import ExternalLinks from '../../../core/ExternalLinks.jsx';
 import RuleBadge from '../components/RuleBadge.jsx';
 import ValidationBlock from '../components/ValidationBlock.jsx';
 import { aFaire, bilan, ligne, texteModif } from '../planVue.js';
+import { modulesAMonter } from '../piecesVue.js';
+import { LienInara, NotesInara, useInaraPieces } from '../components/OuAcheter.jsx';
 import { engineerRankSummary, extraMaterialCells, extraMaterialsNote, extraSummary, moduleRankLines, moduleRollsTitle, orderText, rankedEngineers, rankRollsSub, stepEngineerText } from '../rankView.js';
 
 const GROUPS = [
@@ -34,6 +36,8 @@ export default function PlanPage() {
   const navigate = useNavigate();
 
   const load = () => engApi.plan(id).then(setView).catch((e) => setError(e.message));
+  // Pièces à acheter (module visé absent du bord) : leur recherche sur Inara, autour du système actuel
+  const [inara, chercherInara] = useInaraPieces(view?.plan.shipType, modulesAMonter(view?.slots));
   useEffect(() => {
     setView(null);
     load();
@@ -65,6 +69,16 @@ export default function PlanPage() {
     if (!window.confirm(`Supprimer le plan « ${view.plan.name} » ?`)) return;
     await engApi.deletePlan(id);
     navigate('/ingenierie');
+  }
+
+  /** Le build du plan dans le Constructeur : créé depuis ce que vise le plan s'il manque, puis ouvert. */
+  async function ouvrirBuild() {
+    try {
+      const r = await assurerBuildDuPlan(view.plan);
+      navigate(`/builder/build/${r.id}`, { state: r.warnings.length ? { remarques: r.warnings } : undefined });
+    } catch (e) {
+      setError(e.message);
+    }
   }
 
   if (!view) return <p className="muted">{error || 'Chargement…'}</p>;
@@ -103,8 +117,11 @@ export default function PlanPage() {
                 Revenir à la config actuelle
               </button>
             )}
+            <button className="btn" onClick={ouvrirBuild} disabled={busy} title="Le build de ce plan dans le Constructeur de builds ; créé et rattaché au vaisseau s’il manque">Ouvrir le build</button>
+            <LienInara inara={inara} chercher={chercherInara} className="btn" />
             <button className="btn btn-ghost bad" onClick={remove}>Supprimer le plan</button>
           </div>
+          <NotesInara inara={inara} />
           {error && <p className="bad">{error}</p>}
           <ValidationBlock planId={view.plan.id} validation={view.validation} calc={c} onChanged={load} />
         </div>

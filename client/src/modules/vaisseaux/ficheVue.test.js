@@ -2,7 +2,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { resumeEcart, badgeIngenierie, barresGrade, chiffresCarte, credits, groupesStats, modeles, modulesParGroupe, ordreFlotte, padTexte, passeRole, resistances, rolesFlotte, SANS_ROLE, texteIngenierie } from './ficheVue.js';
+import { resumeEcart, badgeIngenierie, barresGrade, chiffresCarte, credits, groupesStats, modeles, modulesParGroupe, ordreFlotte, padTexte, passeFiltres, passeRole, resistances, rolesFlotte, SANS_ROLE, texteIngenierie, trierFlotte } from './ficheVue.js';
 
 const NB = ' '; // espace fine insécable des milliers (fr-FR)
 
@@ -107,4 +107,43 @@ test('filtre par rôle : rôles portés par la flotte (principal ou secondaire),
   assert.deepEqual(passent('waypoints'), [1]);
   assert.deepEqual(passent(SANS_ROLE), [3]);
   assert.deepEqual(passent('inconnu'), []);
+});
+
+test('tri de la flotte : saut ou soute dans les deux sens, vaisseaux sans chiffres à la fin, ordre d’origine sinon', () => {
+  const flotte = [
+    { shipId: 1, model: 'Anaconda', name: 'B' },
+    { shipId: 2, model: 'Cobra Mk III', current: true },
+    { shipId: 3, model: 'Type-11 Prospector' },
+    { shipId: 4, model: 'Anaconda', name: 'A' },
+  ];
+  const resumes = { 1: { saut: 40, soute: 0 }, 2: { saut: 20, soute: 16 }, 3: { saut: 30, soute: 300 } };
+  const ids = (l) => l.map((s) => s.shipId);
+  assert.deepEqual(ids(trierFlotte(flotte, resumes, 'flotte')), [2, 4, 1, 3]);
+  assert.deepEqual(ids(trierFlotte(flotte, resumes, 'saut')), [1, 3, 2, 4], 'du plus grand, le n° 4 sans chiffres à la fin');
+  assert.deepEqual(ids(trierFlotte(flotte, resumes, 'saut', true)), [2, 3, 1, 4], 'du plus petit, le n° 4 toujours à la fin');
+  assert.deepEqual(ids(trierFlotte(flotte, resumes, 'soute', true)), [1, 2, 3, 4]);
+  assert.deepEqual(ids(trierFlotte(flotte, resumes, 'nom')), [4, 1, 2, 3]);
+  assert.deepEqual(ids(trierFlotte(flotte, resumes, 'inconnu')), [2, 4, 1, 3]);
+});
+
+test('filtres du haut : taille de pad, recherche (nom, modèle, immatriculation, système), capacités toutes exigées', () => {
+  const s = { shipId: 1, model: 'Type-11 Prospector', name: 'Mineur', ident: 'TST-01', system: 'Système Test' };
+  const r = { pad: 'M', capacites: { rhino: true, srv: true, chasseurs: false } };
+  assert.equal(passeFiltres(s, r, {}), true);
+  assert.equal(passeFiltres(s, r, { pad: 'M' }), true);
+  assert.equal(passeFiltres(s, r, { pad: 'L' }), false);
+  assert.equal(passeFiltres(s, undefined, { pad: 'M' }), false, 'configuration jamais lue : taille inconnue');
+  for (const texte of ['mineur', ' PROSPECT ', 'tst-0', 'système t']) assert.equal(passeFiltres(s, r, { texte }), true, texte);
+  assert.equal(passeFiltres(s, r, { texte: 'anaconda' }), false);
+  assert.equal(passeFiltres(s, r, { besoins: ['rhino', 'srv'] }), true);
+  assert.equal(passeFiltres(s, r, { besoins: ['rhino', 'chasseurs'] }), false);
+  assert.equal(passeFiltres(s, undefined, { besoins: ['rhino'] }), false);
+});
+
+test('carte : le chiffre du tri est marqué, et ajouté quand la carte ne le montre pas d’office', () => {
+  const r = { pad: 'L', saut: 31.86, soute: 256, boucliers: 700, coque: 1837.5, vitesse: 181, rachat: 24037913 };
+  assert.deepEqual(chiffresCarte(r, 'soute').filter((c) => c.tri).map((c) => c.label), ['soute']);
+  assert.equal(chiffresCarte(r).length, 4);
+  assert.deepEqual(chiffresCarte(r, 'rachat').at(-1), { label: 'rachat', valeur: '24 M cr', tri: true });
+  assert.equal(chiffresCarte(r, 'vitesse').at(-1).label, 'vitesse');
 });

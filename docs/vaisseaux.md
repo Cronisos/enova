@@ -31,6 +31,14 @@ Tout vient de ce que le jeu écrit (la configuration de chaque vaisseau à chaqu
   boucliers, rôle. Les chiffres que le jeu écrit (saut maximal, soute, rachat) passent avant le calcul. En haut à
   droite, le badge ingénierie : une clé et le nombre de modules ingéniérés, lus dans la configuration du jeu (même une
   modification que les données EDSY ne connaissent pas), à la couleur du grade le plus haut ; gris à 0.
+- **Réglages du haut**, les mêmes que dans Tous les vaisseaux : **Trier par** (vaisseau actuel puis modèle, saut, soute,
+  boucliers, coque, vitesse, modules ingéniérés, rachat, nom) avec un bouton qui retourne le sens (du plus grand ou du
+  plus petit) ; **Taille** (pad petit, moyen, grand) ; **Recherche** (nom, modèle, immatriculation, système) ; **Doit
+  pouvoir porter** (Rhino, SRV, chasseurs, soute Mk II… : ce que le *modèle* accepte, pas ce qui est monté). Le chiffre
+  trié est encadré sur chaque carte, et ajouté s'il n'y est pas d'office (coque, vitesse, rachat). Un vaisseau dont la
+  configuration n'a jamais été lue reste à la fin d'un tri, et ne passe ni la taille ni les capacités. Triée, la flotte
+  n'a plus sa grande carte en tête : le vaisseau actuel garde son bandeau. Fonctions `trierFlotte` et `passeFiltres`
+  (`ficheVue.js`, testées) ; la liste des capacités est dans `client/src/core/capacitesVaisseau.js`.
 - **Filtres par modèle** : « Anaconda ×3 » ne montre que tes Anaconda, pour savoir d'un clic lequel est fité comment.
 - **Fiche** (un clic sur une carte, fenêtre en lecture seule) : onglet **Stats** (saut, défense avec résistances,
   mobilité, énergie et chaleur, armement, soute et valeur), onglet **Modules** (emplacement, module, ingénierie et
@@ -46,9 +54,38 @@ Tout vient de ce que le jeu écrit (la configuration de chaque vaisseau à chaqu
   modifier un build, c'est une autre fenêtre. Le plan d'ingénierie d'un vaisseau se crée dans Ingénierie → Nouveau plan
   (le vaisseau où tu es y est choisi d'avance).
 
-Serveur : `GET /api/modules/builder/fleet/resumes` (chiffres des cartes) et `GET /api/modules/builder/fleet/:shipId/fiche`
+Serveur : `GET /api/modules/builder/fleet/resumes` (chiffres des cartes, vitesse, et `capacites` du modèle, calculées une fois par modèle) et `GET /api/modules/builder/fleet/:shipId/fiche`
 (modules en clair et statistiques, calculées comme le constructeur, sur la configuration réelle). Client :
 `client/src/modules/vaisseaux/` (`ficheVue.js` : mise en forme, testée).
+
+## Porte-vaisseaux
+
+Onglet « Porte-vaisseaux » de Mes vaisseaux (`/vaisseaux/porte-vaisseaux`, `client/src/modules/vaisseaux/PorteVaisseauxPage.jsx`,
+`porteurVue.js` testé). La page lit `GET /api/modules/carrier/fiche` (`server/src/modules/carrier/fiche.js`, testé) et se
+recharge sur `carrier:fiche` et `carrier:cargo`. Elle montre le porte-vaisseaux personnel seulement (`CarrierType`
+« FleetCarrier ») : celui de l'escadron est ignoré.
+
+- **En tête** : nom, indicatif, accès, position (système de `CarrierLocation`, corps du saut demandé), saut programmé,
+  et la date du relevé. Le jeu n'écrit l'état complet (`CarrierStats`) qu'à l'ouverture de la gestion du
+  porte-vaisseaux ; entre deux ouvertures, la fiche suit les événements isolés (`CarrierDepositFuel`,
+  `CarrierBankTransfer`, `CarrierFinance`, `CarrierCrewServices`, `CarrierTradeOrder`, `CarrierDockingPermission`).
+- **Tritium** : réservoir sur 1 000 t, coût d'un saut à portée maximale, nombre de sauts et distance que le réservoir
+  permet, tritium en soute d'après la cargaison estimée. Formule : 5 + distance × (25 000 + soute occupée + réservoir)
+  / 200 000, arrondi au-dessus (vérifiée sur deux sauts des journaux).
+- **Entretien** : le jeu ne l'écrit pas, il est recalculé : 5 M par semaine, plus chaque service (tarif plein ou en
+  pause), plus 100 000 cr par saut de la semaine (du jeudi 7 h UTC au jeudi suivant ; un saut = un changement de
+  système vu dans le journal). Vérifié à 100 cr près sur les prélèvements des 12 et 26 nov. 2026. Non vérifiés faute de
+  journal : équipement, entrepôt sécurisé, Pioneer Supplies, et les tarifs en pause. Un service installé en cours de
+  semaine est facturé au prorata par le jeu la première fois ; la page donne le tarif plein. « Semaines payées » : le
+  prochain prélèvement avec ses sauts, puis l'entretien seul, tant que le solde suffit.
+- **Finances** : solde, disponible, réserve, taxes non nulles.
+- **Soute** : places libres, et la part des services, de la cargaison, de ce qui est réservé aux ordres d'achat, des
+  lots de vaisseaux et de modules. « Marchandises » : les ordres posés (`CarrierTradeOrder`, tels que posés : ce que
+  les autres joueurs ont déjà livré n'est pas dans le journal) et la cargaison estimée (voir
+  [Modes de jeu](modes-de-jeu.md)), avec les tonnes que l'estimation n'explique pas.
+
+À vérifier en jeu : un service mis en pause, un ordre de vente, un désarmement, un changement de nom (aucun dans les
+journaux).
 
 ## Rôles des vaisseaux
 

@@ -21,6 +21,7 @@ test('signes nets : Rhino, raffinage, prospection, primes, sauvetage', () => {
   const loadout = (...items) => ({ event: 'Loadout', Modules: items.map((Item) => ({ Item })) });
   assert.equal(guessFromEvent(loadout('int_mkiilargebuggybay_size4_class3', 'hpt_mininglaser_fixed_small')).mode, 'waypoints');
   assert.equal(guessFromEvent(loadout('int_largebuggybay_size6_class3_free')).reason, 'vaisseau avec hangar à Rhino');
+  assert.equal(guessFromEvent(loadout('int_largebuggybay_size6_class3')), null, 'grand hangar acheté : Scarabée et Scorpion, pas de Rhino');
   assert.equal(guessFromEvent(loadout('hpt_mininglaser_turret_medium', 'int_dronecontrol_prospector_size3_class3')).mode, 'shipmining');
   assert.equal(guessFromEvent(loadout('int_buggybay_size2_class2', 'hpt_pulselaser_fixed_medium')), null);
 });

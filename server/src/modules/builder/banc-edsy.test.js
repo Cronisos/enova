@@ -101,6 +101,10 @@ withEdsy('famille 4 : plan Sensor_LongRange / Sensor_WideAngle résolu par le ty
     assert.equal(blueprintFor(eddb, sheet(scanner), 'sensor_wideangle'), 'scan_wa', String(scanner));
   }
   assert.equal(blueprintFor(eddb, sheet(46110), 'Sensor_WideAngle'), 'cs_wa');
+  // Nom d'un plan d'ingénierie (écrit pour son groupe) : reconnu par sa fin, comme le nom du journal
+  assert.equal(blueprintFor(eddb, sheet(44140), 'LifeSupport_LightWeight'), blueprintFor(eddb, sheet(44140), 'Misc_LightWeight'));
+  assert.ok(blueprintFor(eddb, sheet(44140), 'LifeSupport_LightWeight'));
+  assert.equal(blueprintFor(eddb, sheet(44140), 'LifeSupport_Inconnue'), null);
   assert.equal(blueprintFor(eddb, sheet(46110), 'Weapon_Overcharged'), null); // nom connu, mais pas pour ce type
   assert.equal(effectFor(eddb, sheet(46110), 'special_auto_loader'), null);
 });

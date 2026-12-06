@@ -3,7 +3,7 @@
 // Discord (desktop/main.js).
 
 import { int } from '../../core/format.js';
-import RouteMap, { Sky } from './RouteMap.jsx';
+import RouteMap, { Sky } from '../../core/carteRoute/RouteMap.jsx';
 import NomSysteme from '../../core/NomSysteme.jsx';
 
 // Ordre fixe des couleurs (palette validée sur le fond sombre) : il sert aussi d'ordre d'empilement

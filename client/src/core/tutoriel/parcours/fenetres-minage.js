@@ -100,7 +100,7 @@ export const PARCOURS_FENETRES_MINAGE = [
     etapes: [
       {
         titre: 'Balayer un site de minage',
-        texte: 'Un EEP est un site de minage au sol, en forme de disque. Le scanner du Rhino ne détecte un gisement qu’à moins de 1,5 km. Le balayage te fait rouler sur des cercles calculés pour que le scanner voie tout le disque, et retient ce qui a déjà été vu. En jeu, le bouton 🎯 du bandeau affiche cette fenêtre.',
+        texte: 'Un EEP est un site de minage au sol, en forme de disque. Le scanner du Rhino ne détecte un gisement qu’à moins de 1,95 km. Le balayage te fait rouler sur des cercles calculés pour que le scanner voie tout le disque, et retient ce qui a déjà été vu. En jeu, le bouton 🎯 du bandeau affiche cette fenêtre.',
       },
       {
         fenetre: 'waypoints-sweep',
@@ -148,7 +148,7 @@ export const PARCOURS_FENETRES_MINAGE = [
         fenetre: 'waypoints-sweep',
         cible: '.sw-mark',
         titre: 'Le volet du repère',
-        texte: 'Dans ce volet, tu donnes le nombre de foreuses, de 1 à 6, puis le minerai : les plus courants d’un clic, ou « Autre… » pour chercher. Le numéro de l’EEP est rempli seul quand l’app le connaît. Sinon tape-le une fois : tout l’EEP le prend. « OK » enregistre, la croix abandonne.',
+        texte: 'Dans ce volet, tu donnes le nombre de foreuses (deux chiffres voisins pour un doute : « 2-3 »), puis le minerai : les plus courants d’un clic, ou « Autre… » pour chercher. Le numéro de l’EEP est rempli seul quand l’app le connaît. Sinon tape-le une fois : tout l’EEP le prend. « OK » enregistre, la croix abandonne.',
       },
       {
         fenetre: 'waypoints-sweep',

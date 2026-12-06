@@ -8,6 +8,7 @@ model Waypoint {
   notes         String   @default("")
   siteNumber    Int?     // numéro de l'emplacement d'extraction planétaire (EEP), saisi à la main
   drills        Int?     // nombre de foreuses qu'on peut poser sur l'emplacement
+  drillsMax     Int?     // estimation à l'œil entre deux nombres (« 2-3 ») : drills + 1, sinon vide
   unprofitable  Boolean  @default(false) // zone jugée pas rentable : rangée dans son onglet jusqu'à annulation
   depletedAt    DateTime? // veine vidée ce jour-là : le repère passe dans l'onglet Taris pendant 2 mois
   system        String?

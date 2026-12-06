@@ -2,6 +2,7 @@
 
 import { api } from '../../core/api.js';
 import { discordName } from '../../core/discord.js';
+import { texteForeuses } from './foreuses.js';
 
 const base = '/modules/waypoints';
 
@@ -94,7 +95,7 @@ export function meters(d) {
  */
 export function discordText(w) {
   const where = [w.body || w.station, w.system].filter(Boolean).map((n) => discordName(n)).join(' · ');
-  const site = `${w.siteNumber != null ? ` EEP ${w.siteNumber}` : ''}${w.drills != null ? `, ${w.drills} foreuse${w.drills > 1 ? 's' : ''}` : ''}`;
+  const site = `${w.siteNumber != null ? ` EEP ${w.siteNumber}` : ''}${w.drills != null ? `, ${texteForeuses(w)}` : ''}`;
   const lines = [`**${discordName(w.label)}** (${discordName(w.categoryLabel)}${site})`, where];
   if (w.latitude != null) lines.push(`Lat ${w.latitude.toFixed(4)} / Lon ${w.longitude.toFixed(4)}`);
   if (w.notes) lines.push(w.notes);

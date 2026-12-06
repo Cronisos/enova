@@ -22,7 +22,7 @@ export default function StopCard({ stop, result, live, names, engs, labels, rule
   const order = stopOrderText(stop);
   const mats = materialsLine(stop, live);
   return (
-    <article data-tuto="ingenierie-iti-escale" className="eng-item stop-card">
+    <article className="eng-item stop-card">
       <div className="stop-head">
         <span className="eng-title">{stopHeader(stop, eng, names)}</span>
         <span className="stop-actions">

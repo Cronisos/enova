@@ -1789,6 +1789,22 @@ kbd {
 .builder-eng {
   margin-top: 0.5rem;
 }
+/* Grade qui ne se fait pas dans la Bulle */
+.builder-loin {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin: 0.4rem 0 0;
+  padding: 0.35rem 0.6rem;
+  border-left: 3px solid var(--warn, #f5a524);
+  background: color-mix(in srgb, var(--warn, #f5a524) 10%, transparent);
+  font-size: 0.85rem;
+}
+.builder-slot-loin {
+  color: var(--warn, #f5a524);
+  font-weight: 600;
+}
 /* Un type de module : sa couleur ; une ligne par classe, une case par note */
 .picker-chip.is-off {
   opacity: 0.28;
@@ -4714,6 +4730,16 @@ html.est-barre #root {
   font-weight: 600;
   color: var(--text-strong);
 }
+/* Réglages du haut (tri, taille, recherche, « Doit pouvoir porter ») : le panneau de Tous les vaisseaux */
+.vx-reglages {
+  margin-bottom: 0.8rem;
+}
+/* Chiffre du tri en cours */
+.vx-chiffres .is-tri {
+  padding: 0 0.35rem;
+  background: rgba(var(--acc2-rgb), 0.12);
+  outline: 1px solid rgba(var(--acc2-rgb), 0.45);
+}
 .vx-carte.is-actuel .vx-chiffres dd {
   font-size: 1.25rem;
 }
@@ -6404,6 +6430,18 @@ html.est-pave body {
   flex-wrap: wrap;
   gap: 0.2rem 1.4rem;
 }
+.ech-groupe {
+  margin-top: 1rem;
+}
+.ech-groupe h3 {
+  margin: 0;
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid var(--border-strong);
+  font-size: 0.85rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
 .ech-liste {
   list-style: none;
   margin: 0.6rem 0;
@@ -6430,8 +6468,8 @@ html.est-pave body {
   content: '⇄ ';
   color: var(--accent);
 }
-.ech-ou p {
-  margin: 0.2rem 0;
+.ech-ou {
+  margin: 0.35rem 0 0;
 }
 
 /* --- Bilans de session (modules/bilan) --- */
@@ -7065,4 +7103,193 @@ button.lien {
   margin-left: 0.4rem;
   border-color: #e0a45c;
   color: #e0a45c;
+}
+
+/* Itinéraire d'ingénierie : réglages sur une ligne, chiffres, une ligne par escale (détail au clic) */
+.iti-plans { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; margin-bottom: 0.5rem; }
+.iti-barre { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; margin-bottom: 0.4rem; }
+.iti-depart { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.iti-chiffres { display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; margin-bottom: 0.5rem; }
+.iti-chiffre { display: flex; flex-direction: column; }
+.iti-chiffre b { font-size: 1.5rem; line-height: 1.2; }
+.iti-chiffre span { color: var(--muted); font-size: 0.8rem; }
+.iti-chiffre.warn b { color: var(--warn); }
+.iti-chiffre.bad b { color: var(--bad); }
+.iti-detail { margin-top: 0.5rem; }
+.iti-detail > summary { cursor: pointer; color: var(--muted); font-size: 0.82rem; }
+.iti-partie h3 { margin: 0.8rem 0 0.3rem; font-size: 0.9rem; }
+.iti-escale { border: 1px solid var(--border); border-radius: 4px; margin-top: 0.35rem; background: rgba(255, 255, 255, 0.02); }
+.iti-escale.is-ouvert { border-color: var(--accent); }
+.iti-escale.is-fini .iti-ligne { opacity: 0.6; }
+.iti-ligne {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) auto 5.5rem 1rem;
+  align-items: center;
+  gap: 0.8rem;
+  width: 100%;
+  padding: 0.5rem 0.8rem;
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.iti-ligne:hover { background: rgba(255, 255, 255, 0.04); }
+.iti-num {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 1.8rem; height: 1.8rem; border-radius: 50%;
+  border: 1px solid var(--accent); color: var(--accent); font-weight: 700;
+}
+.iti-escale.is-fini .iti-num { border-color: var(--good); color: var(--good); }
+.iti-quoi { display: block; color: var(--muted); font-size: 0.82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.iti-marques { display: flex; gap: 0.3rem; flex-wrap: wrap; justify-content: flex-end; }
+.iti-al { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.iti-fleche { color: var(--muted); }
+.iti-corps { padding: 0.2rem 0.8rem 0.7rem 3.6rem; }
+.iti-bloc { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--warn); }
+.iti-travaux { list-style: none; margin: 0.4rem 0; padding: 0; display: flex; flex-direction: column; gap: 0.25rem; }
+.iti-travaux li { display: flex; gap: 0.5rem; align-items: baseline; flex-wrap: wrap; }
+.iti-detail .stop-card { margin-top: 0.5rem; }
+@media (max-width: 800px) {
+  .iti-ligne { grid-template-columns: 2rem minmax(0, 1fr) 5rem 1rem; }
+  .iti-marques { grid-column: 2 / -1; grid-row: 2; justify-content: flex-start; }
+  .iti-corps { padding-left: 0.8rem; }
+}
+
+/* Tableau de bord de l'ingénierie : pièces à changer */
+.tdb-pieces { margin-top: 0.6rem; padding-top: 0.6rem; border-top: 1px solid var(--border); }
+.tdb-pieces-tete { display: flex; align-items: center; gap: 0.7rem; flex-wrap: wrap; }
+.tdb-pieces-tete .btn { margin-left: auto; }
+.tdb-pieces-liste { list-style: none; margin: 0.4rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr)); gap: 0.2rem 1.5rem; }
+.tdb-pieces-liste li { display: grid; grid-template-columns: 2.2rem minmax(0, 1fr); column-gap: 0.5rem; align-items: baseline; }
+.tdb-pieces-liste li .muted { grid-column: 2; }
+.tdb-pieces-nb { color: var(--warn); font-weight: 700; min-width: 2.2rem; text-align: right; }
+
+/* --- Mes vaisseaux : porte-vaisseaux --- */
+.pv-tete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 2rem;
+}
+.pv-tete h2,
+.pv-tete p {
+  margin: 0;
+}
+.pv-ou {
+  flex: 1;
+  min-width: 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+.pv-releve {
+  font-size: 0.85rem;
+}
+.pv-grille {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 1.1rem;
+  align-items: stretch;
+}
+.pv-tuile h3 {
+  margin: 0 0 0.6rem;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.pv-tuile h3 small {
+  text-transform: none;
+  letter-spacing: 0;
+}
+.pv-gros {
+  margin: 0 0 0.6rem;
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--text-strong);
+  font-variant-numeric: tabular-nums;
+}
+.pv-gros.good {
+  color: var(--good);
+}
+.pv-gros.warn {
+  color: var(--warn);
+}
+.pv-gros.bad {
+  color: var(--bad);
+}
+.pv-gros small {
+  font-size: 0.95rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+.pv-tuile .kv {
+  margin: 0.7rem 0 0;
+  font-variant-numeric: tabular-nums;
+}
+.pv-paire {
+  display: contents;
+}
+.pv-barre {
+  display: flex;
+  height: 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.pv-barre i {
+  height: 100%;
+}
+.pv-pastille {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 0.45rem;
+  border-radius: 2px;
+}
+.pv-services {
+  background: var(--info);
+}
+.pv-cargaison {
+  background: var(--accent);
+}
+.pv-reserve {
+  background: #b58cff;
+}
+.pv-vaisseaux {
+  background: var(--good);
+}
+.pv-modules {
+  background: #e86fb0;
+}
+.pv-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.pv-table + .pv-table {
+  margin-top: 0.8rem;
+  border-top: 1px solid var(--border-strong);
+}
+.pv-table td {
+  padding: 0.3rem 0.5rem 0.3rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.pv-table td:last-child {
+  padding-right: 0;
+  text-align: right;
+  white-space: nowrap;
+}
+.pv-table tfoot td {
+  border-bottom: 0;
+  font-weight: 700;
+  color: var(--text-strong);
+}
+.pv-note {
+  margin: 0.6rem 0 0;
+  font-size: 0.85rem;
 }

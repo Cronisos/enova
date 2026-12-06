@@ -217,7 +217,7 @@ export class EepLibrary {
       trail: [],
       reperes: v.marks.filter((m) => !m.auto && m.d <= s.radius * 1.2).map((m) => {
         const w = parId.get(m.id);
-        return { latitude: w.latitude, longitude: w.longitude, ore: m.ore, category: w.category || 'mining', drills: m.drills ?? null, depleted: m.depleted, unprofitable: m.unprofitable };
+        return { latitude: w.latitude, longitude: w.longitude, ore: m.ore, category: w.category || 'mining', drills: m.drills ?? null, drillsMax: m.drillsMax ?? null, depleted: m.depleted, unprofitable: m.unprofitable };
       }),
     };
   }
@@ -246,6 +246,7 @@ export class EepLibrary {
         longitude: r.longitude,
         ore: typeof r.ore === 'string' ? r.ore.slice(0, 40) : null,
         drills: Number.isInteger(r.drills) && r.drills >= 0 && r.drills <= 20 ? r.drills : null,
+        drillsMax: Number.isInteger(r.drills) && r.drills >= 1 && r.drills < 20 && r.drillsMax === r.drills + 1 ? r.drillsMax : null,
         depleted: r.depleted === true,
         unprofitable: r.unprofitable === true,
       }));

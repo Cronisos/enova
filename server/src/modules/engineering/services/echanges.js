@@ -31,7 +31,7 @@ const valeur = (m) => TRADE_DOWN_GAIN ** (m.grade - 1);
 /**
  * @param manques [{ key, label, type, category, grade, missing }] matériaux qui manquent aux plans
  * @param stock [{ key, label, type, category, grade, count, max, need }] inventaire ; need : besoin des plans (0 sinon)
- * @returns [{ key, label, grade, manque, echanges: [{ key, label, grade, memeCategorie, donne, recoit, perdu? }], reste,
+ * @returns [{ key, label, type, category, grade, manque, echanges: [{ key, label, grade, memeCategorie, donne, recoit, perdu? }], reste,
  *   echangeable, place?, plusieursPassages? }]
  *   reste : ce qui manque encore après les échanges proposés (0 : couvert), en ne comptant que le reçu utile ;
  *   place : ce que le stock du matériau peut encore garder (plafond − stock), quand le plafond est connu ;
@@ -52,7 +52,7 @@ export function planEchanges(manques, stock) {
   for (const m of [...(manques || [])].sort((a, b) => b.grade - a.grade)) {
     if (!(m.missing > 0)) continue;
     if (!echangeable(m)) {
-      out.push({ key: m.key, label: m.label, grade: m.grade, manque: m.missing, echanges: [], reste: m.missing, echangeable: false });
+      out.push({ key: m.key, label: m.label, type: m.type ?? null, category: m.category ?? null, grade: m.grade, manque: m.missing, echanges: [], reste: m.missing, echangeable: false });
       continue;
     }
     // Plafond du matériau reçu : le stock n'en garde pas plus que max − stock (l'excédent serait perdu)
@@ -99,7 +99,7 @@ export function planEchanges(manques, stock) {
     }
     const reste = Math.max(0, m.missing - recu);
     const plafond = Number.isFinite(place) ? { place, ...(m.missing > place ? { plusieursPassages: true } : {}) } : {};
-    out.push({ key: m.key, label: m.label, grade: m.grade, manque: m.missing, echanges, reste, echangeable: true, ...plafond });
+    out.push({ key: m.key, label: m.label, type: m.type ?? null, category: m.category ?? null, grade: m.grade, manque: m.missing, echanges, reste, echangeable: true, ...plafond });
   }
   return out;
 }

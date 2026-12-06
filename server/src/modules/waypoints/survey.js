@@ -51,7 +51,7 @@ export function siteState({ bad, rating = null, deposits, waypoints = [] }, now 
   // Tari seulement quand tous ses gisements le sont : un repère vidé ne tarit pas les autres (12 b, EEP 4, 14 nov. 2026)
   if (tous.some((w) => tari(w) && !w.unprofitable) && !wp.some((w) => !w.unprofitable)) return 'depleted';
   if (rating != null) return rating >= GOOD_RATING ? 'good' : 'low'; // la note du joueur prime
-  if (wp.some((w) => !w.unprofitable && (w.drills == null || w.drills >= 3))) return 'good';
+  if (wp.some((w) => !w.unprofitable && (w.drills == null || (w.drillsMax ?? w.drills) >= 3))) return 'good';
   if (wp.some((w) => !w.unprofitable)) return 'low'; // petit gisement : du minerai quand même
   if (deposits.length) return 'seen';
   if (wp.length) return 'low'; // « pas rentable » : dit du repère, pas de tout l'EEP

@@ -15,6 +15,7 @@ export const engApi = {
   plans: () => api(`${base}/plans`),
   createPlan: (body) => api(`${base}/plans`, { method: 'POST', body }),
   plan: (id) => api(`${base}/plans/${id}`),
+  planLoadout: (id) => api(`${base}/plans/${id}/loadout`),
   updatePlan: (id, body) => api(`${base}/plans/${id}`, { method: 'PATCH', body }),
   deletePlan: (id) => api(`${base}/plans/${id}`, { method: 'DELETE' }),
   setModule: (id, slot, body) => api(`${base}/plans/${id}/modules/${encodeURIComponent(slot)}`, { method: 'PUT', body }),
@@ -44,6 +45,26 @@ export const engApi = {
   computeRoute: (body) => api(`${base}/route`, { method: 'POST', body }),
   routeRules: () => api(`${base}/route/rules`),
 };
+
+/** Nom du build d'un plan : le plan s'appelle « <build> · <vaisseau> ». */
+export const nomBuildDuPlan = (plan) => String(plan?.name || '').split(' · ')[0].replace(/ \((EDSY|import)\)$/, '').trim();
+
+/** Parmi les builds, celui du plan : même nom, même vaisseau du joueur (ou aucun des deux côtés). */
+export const buildDuPlan = (builds, plan) => (builds || []).find((b) => b.name === nomBuildDuPlan(plan) && (b.gameShipId ?? null) === (plan.shipId ?? null)) || null;
+
+/**
+ * Le build d'un plan dans le Constructeur de builds (par son API) : celui qui existe, sinon il est créé depuis ce que
+ * vise le plan et rattaché au même vaisseau. Un plan importé directement dans Ingénierie n'avait pas de build.
+ * @returns {{ id, cree: boolean, warnings: string[] }}
+ */
+export async function assurerBuildDuPlan(plan) {
+  const deja = buildDuPlan(await api('/modules/builder/builds'), plan);
+  if (deja) return { id: deja.id, cree: false, warnings: [] };
+  const loadout = await engApi.planLoadout(plan.id);
+  const r = await api('/modules/builder/import', { method: 'POST', body: { text: JSON.stringify(loadout) } });
+  const b = await api('/modules/builder/builds', { method: 'POST', body: { ...r.build, name: nomBuildDuPlan(plan), gameShipId: plan.shipId ?? null, notes: '' } });
+  return { id: b.id, cree: true, warnings: r.warnings || [] };
+}
 
 /**
  * Recharge quand l'inventaire, la flotte ou les données de référence changent (validation, épingle, calcul compris).

@@ -121,21 +121,24 @@ test('dernier cercle avec marge : tout rayon qui voit le bord et le centre convi
   assert.equal(s.view(polar(2600, 0)).done, true);
 });
 
-test('portée mesurée de 1,5 km et marge de conduite de 300 m : un cercle tous les 2,4 km', () => {
-  assert.equal(SCAN, 1500);
+test('portée de 1,95 km et marge de conduite de 300 m : un cercle tous les 3,3 km', () => {
+  assert.equal(SCAN, 1950);
   assert.equal(MARGE_SUIVI, 300);
-  // Sans marge, un tour à 1,5 km suffisait pour 3 km ; avec, le tour à 1,8 km laisse 600 m au centre
-  assert.deepEqual(planSweep(3000).map((x) => [x.kind, x.radius]), [['ring', 1800], ['center', 0]]);
-  // 2,5 km : il ne reste que 100 m au centre, dans la marge : pas de passage au centre
-  assert.deepEqual(planSweep(2500).map((x) => [x.kind, x.radius]), [['ring', 1300]]);
-  // EEP de 4,46 km : 3,26 km (voit de 2,06 à 4,46 km même à 300 m du pointillé), puis un dernier cercle de 860 m à 1,2 km
-  assert.deepEqual(planSweep(4460).map((x) => [x.kind, x.min, x.max]), [['ring', 3260, 3260], ['ring', 860, 1200]]);
-  assert.deepEqual(planSweep(6000).map((x) => [x.kind, x.radius]), [['ring', 4800], ['ring', 2400], ['center', 0]]);
+  // 3 km : un seul tour, entre 1,35 et 1,65 km du centre, voit le bord et le centre
+  assert.deepEqual(planSweep(3000).map((x) => [x.kind, x.min, x.max]), [['ring', 1350, 1650]]);
+  assert.deepEqual(planSweep(2500).map((x) => [x.kind, x.radius]), [['ring', 850]]);
+  // 1,9 km : le centre ne voit pas le bord, un petit tour à 250 m du centre suffit
+  assert.deepEqual(planSweep(1900).map((x) => [x.kind, x.radius]), [['ring', 250]]);
+  // 3,6 km : après le tour à 1,95 km, il reste 300 m au centre, dans la marge : pas de passage au centre
+  assert.deepEqual(planSweep(3600).map((x) => [x.kind, x.radius]), [['ring', 1950]]);
+  // EEP de 4,46 km : 2,81 km (voit de 1,16 à 4,46 km même à 300 m du pointillé), puis un passage au centre
+  assert.deepEqual(planSweep(4460).map((x) => [x.kind, x.radius, x.outer]), [['ring', 2810, 4460], ['center', 0, 1160]]);
+  assert.deepEqual(planSweep(6000).map((x) => [x.kind, x.min, x.max]), [['ring', 4350, 4350], ['ring', 1050, 1650]]);
   // Un balayage gardé à 3 km reprend la portée actuelle
   const old = new Sweep(3000, 0);
   old.setCenter(at(0, 0));
   old.setEdge(at(0, 4460));
-  assert.equal(Sweep.fromJSON(JSON.parse(JSON.stringify(old))).scan, 1500);
+  assert.equal(Sweep.fromJSON(JSON.parse(JSON.stringify(old))).scan, 1950);
 });
 
 test('repères sur la carte : ceux de la planète, dans le disque ou juste au bord', () => {

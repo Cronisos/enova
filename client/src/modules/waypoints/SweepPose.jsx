@@ -13,6 +13,7 @@ import { meters, wpApi } from './api.js';
 import { ORE_COLORS, couleurMinerai } from './oreColors.js';
 import { TOP_CSS } from './SweepTop.jsx';
 import { ajouterChiffre, chercherMinerais, FOREUSES, numeroSaisi } from './poseVue.js';
+import { choisirForeuses, foreuseChoisie, nombreForeuses } from './foreuses.js';
 
 const PAGE = 'waypoints-sweep-pose';
 
@@ -58,7 +59,8 @@ export const POSE_CSS = `
  */
 export function PoseForm({ brouillon, hover = {}, onDone }) {
   const [label, setLabel] = useState(brouillon.label);
-  const [drills, setDrills] = useState(brouillon.drills);
+  // Foreuses : un chiffre, ou deux chiffres voisins cliqués l'un après l'autre (« 2-3 », estimation à l'œil)
+  const [foreuses, setForeuses] = useState({ drills: brouillon.drills ?? null, drillsMax: brouillon.drillsMax ?? null });
   const [chiffres, setChiffres] = useState(null); // numéro d'EEP en cours de saisie (texte), null : pas touché
   const [corriger, setCorriger] = useState(false);
   const [error, setError] = useState(null);
@@ -76,7 +78,7 @@ export function PoseForm({ brouillon, hover = {}, onDone }) {
   const valider = () => {
     const n = numeroSaisi(chiffres);
     setEnvoi(true);
-    wpApi.validerBrouillon({ id: brouillon.id, label, drills, ...(n !== undefined ? { siteNumber: n } : {}) })
+    wpApi.validerBrouillon({ id: brouillon.id, label, ...foreuses, ...(n !== undefined ? { siteNumber: n } : {}) })
       .then(() => onDone())
       .catch((e) => { setError(e.message); setEnvoi(false); });
   };
@@ -84,12 +86,14 @@ export function PoseForm({ brouillon, hover = {}, onDone }) {
     <>
       <p className="sw-pose-t">{label}</p>
       {brouillon.proche && <p className="sw-pose-deja">Déjà un repère ici ({meters(brouillon.proche.distance)}) : il sera mis à jour, pas recréé.</p>}
-      <div className="sw-pose-l">Foreuses <b className={drills ? '' : 'is-vide'}>{drills ?? '?'}</b></div>
+      <div className="sw-pose-l">Foreuses <b className={foreuses.drills ? '' : 'is-vide'}>{nombreForeuses(foreuses) || '?'}</b></div>
       <div className="sw-pose-pad">
         {FOREUSES.map((n) => (
-          <button key={n} type="button" className={drills === n ? 'is-on' : ''} {...hover} onClick={() => setDrills(drills === n ? null : n)}>{n}</button>
+          <button key={n} type="button" className={foreuseChoisie(foreuses, n) ? 'is-on' : ''} title="Un doute entre deux : clique les deux chiffres voisins (2 puis 3 : 2-3)"
+            {...hover} onClick={() => setForeuses(choisirForeuses(foreuses, n))}>{n}</button>
         ))}
       </div>
+      {foreuses.drills != null && foreuses.drillsMax == null && <p className="sw-pose-why">Un doute ? Clique aussi le chiffre voisin.</p>}
       {brouillon.siteNumber != null && chiffres == null && !corriger ? (
         <div className="sw-pose-auto"><span>EEP <b>{brouillon.siteNumber}</b> ✓</span><button type="button" {...hover} onClick={() => setCorriger(true)}>corriger</button></div>
       ) : (

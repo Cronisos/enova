@@ -25,11 +25,13 @@ const isConstructionDock = (ev) => CONSTRUCTION_NAME.test(String(ev.StationName 
 export function guessFromEvent(ev, { inSrv = false, onFoot = false } = {}) {
   switch (ev.event) {
     case 'Loadout': {
-      // Vaisseau pris (ou jeu lancé) : son équipement dit ce pour quoi il est fait. Le grand hangar
-      // (largebuggybay, mkiilargebuggybay) est celui du Rhino ; lasers de minage et prospection : minage en vaisseau.
+      // Vaisseau pris (ou jeu lancé) : son équipement dit ce pour quoi il est fait. Le grand hangar Mk II
+      // (mkiilargebuggybay) est celui du Rhino, comme le grand hangar offert (largebuggybay…_free : un Rhino en est
+      // sorti le 24 oct. 2026) ; le grand hangar acheté ne porte que Scarabée et Scorpion. Lasers de minage et
+      // prospection : minage en vaisseau.
       // Une liste d'objets, sinon rien (un Loadout abîmé ne fait plus échouer la suggestion de mode)
       const items = (Array.isArray(ev.Modules) ? ev.Modules : []).map((m) => String(m?.Item || '').toLowerCase());
-      if (items.some((i) => i.includes('largebuggybay'))) return { mode: 'waypoints', reason: 'vaisseau avec hangar à Rhino' };
+      if (items.some((i) => /mkiilargebuggybay|largebuggybay.*_free/.test(i))) return { mode: 'waypoints', reason: 'vaisseau avec hangar à Rhino' };
       if (items.some((i) => /mining|abrasion|dronecontrol_prospector/.test(i))) return { mode: 'shipmining', reason: 'vaisseau équipé pour le minage' };
       return null;
     }

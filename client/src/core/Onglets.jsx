@@ -1,5 +1,5 @@
 // Onglets d'une entrée du plan (core/navigation.js) : ses pages, dans l'ordre du menu. Les rubriques et leurs pages
-// montrent ainsi les mêmes onglets que le menu ☰, sans liste à tenir à part (Mes vaisseaux : Mes vaisseaux · Builds ;
+// montrent ainsi les mêmes onglets que le menu ☰, sans liste à tenir à part (Mes vaisseaux : Mes vaisseaux · Porte-vaisseaux · Builds ;
 // Builds : Mes builds · Nouveau build · Comparer…).
 
 import { NavLink } from 'react-router';

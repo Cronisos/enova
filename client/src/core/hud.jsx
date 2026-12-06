@@ -210,6 +210,13 @@ const CSS = `
 .hud-cell.hud-alert { animation: hud-alert 1s steps(2, jump-none) 6; border-color: #ff4d4d; }
 .hud-alert .hud-value, .hud-alert .hud-label { color: #ff4d4d; }
 @keyframes hud-alert { 0% { background: rgba(255,60,60,.55); } 100% { background: rgba(255,60,60,.08); } }
+/* Cadre en danger (SRV presque à sec…) : tout le cadre clignote en rouge quelques secondes, puis garde son bord rouge.
+   Deux animations identiques : en changer (parité de la valeur suivie) rejoue le clignotement, sans animation sans fin */
+.hud.hud-danger { border-color: #ff4d4d; box-shadow: inset 0 0 0 2px #ff4d4d; animation: hud-danger-a 1s steps(2, jump-none) 10; }
+.hud.hud-danger.hud-danger-b { animation-name: hud-danger-b; }
+.hud-danger .hud-last { color: #ff6b6b; font-weight: 700; font-size: 13px; }
+@keyframes hud-danger-a { 0% { box-shadow: inset 0 0 0 200px rgba(255,40,40,.5); } 100% { box-shadow: inset 0 0 0 2px #ff4d4d; } }
+@keyframes hud-danger-b { 0% { box-shadow: inset 0 0 0 200px rgba(255,40,40,.5); } 100% { box-shadow: inset 0 0 0 2px #ff4d4d; } }
 /* Case en avertissement (place qui se réduit…) : discret, sans clignoter, pour pouvoir durer */
 .hud-cell.hud-warn { box-shadow: inset 0 0 0 1px rgba(255,77,77,.75); background: linear-gradient(135deg, rgba(255,60,60,.16), rgba(18,22,27,.85) 65%); }
 .hud-warn .hud-sub { color: #ff6b6b; font-weight: 600; }
@@ -252,8 +259,10 @@ function Cell({ label, value, sub, color, text, big, center, centerValue, alert,
  * @param onLive clic sur « en direct / en pause » : pause du chrono au bouton, ou reprise ; liveHover : survol (overlay)
  * @param onResetTime bouton ↺ sous le chrono : remet le temps à zéro, rien d'autre (deux clics)
  * @param extra ligne en plus, tout en bas (matériaux par grade du Sauvetage…)
+ * @param danger nombre suivi par une alerte grave (pourcentage de carburant…), sinon null : le cadre clignote en rouge
+ *               à l'alerte et à chaque changement de ce nombre, puis garde son bord rouge
  */
-export function HudFrame({ title, seconds, cells, last, tag = 'Dernier', tagClass = '', columns, square = false, dense = false, className = '', pin, pause, onLive, liveHover, onResetTime, extra = null }) {
+export function HudFrame({ title, seconds, cells, last, tag = 'Dernier', tagClass = '', columns, square = false, dense = false, className = '', pin, pause, onLive, liveHover, onResetTime, extra = null, danger = null }) {
   const [confirm, setConfirm] = useState(false);
   useEffect(() => {
     if (!confirm) return undefined;
@@ -298,7 +307,7 @@ export function HudFrame({ title, seconds, cells, last, tag = 'Dernier', tagClas
     </>
   );
   return (
-    <div className={`hud ${square ? 'hud-square' : ''} ${dense ? 'hud-dense' : ''} ${className}`}>
+    <div className={`hud ${square ? 'hud-square' : ''} ${dense ? 'hud-dense' : ''} ${danger != null ? `hud-danger ${danger % 2 ? 'hud-danger-b' : ''}` : ''} ${className}`}>
       {square && <div className="hud-head">{id}{pin}</div>}
       <div className="hud-row" style={columns ? { gridTemplateColumns: columns } : undefined}>
         {!square && <div className="hud-id">{id}</div>}
@@ -431,7 +440,9 @@ export function HudOverlay({ props, buttons = [] }) {
   if (!props) return null;
   const { onPause, ...frame } = props;
   const bottom = hudBottom({ notice, suggestion, editing });
-  if (bottom.line === 'switch') {
+  if (frame.danger != null) {
+    // alerte grave de la page (carburant du SRV…) : elle garde la ligne du bas
+  } else if (bottom.line === 'switch') {
     frame.tag = bottom.tag;
     frame.tagClass = 'hud-tag-switched';
     frame.last = <SwitchLine n={notice} hover={hover} />;
@@ -439,7 +450,7 @@ export function HudOverlay({ props, buttons = [] }) {
     frame.tag = bottom.tag;
     frame.last = <SuggestLine s={suggestion} remember={bottom.remember} hover={hover} />;
   }
-  if (bottom.quiet) frame.last = <>{frame.last}<QuietSuggest s={suggestion} hover={hover} /></>;
+  if (bottom.quiet && frame.danger == null) frame.last = <>{frame.last}<QuietSuggest s={suggestion} hover={hover} /></>;
   const manual = frame.pause === 'manual';
   const pause = onPause && hover && (
     <button className="hud-pin" title={manual ? 'Reprendre le chrono' : 'Mettre le chrono en pause'} {...hover} onClick={onPause}>

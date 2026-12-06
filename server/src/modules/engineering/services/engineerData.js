@@ -251,3 +251,28 @@ export function offersOf(ref, idx, id) {
     return { grp, blueprint, maxGrade };
   }).sort((a, b) => a.grp.localeCompare(b.grp) || String(ref.blueprintLabel(a.blueprint)).localeCompare(String(ref.blueprintLabel(b.blueprint)), 'fr') || a.blueprint.localeCompare(b.blueprint));
 }
+
+/**
+ * Modifications que la Bulle ne fait pas jusqu'au bout : celles dont le grade le plus haut n'est proposé que par un
+ * ingénieur d'une autre région (Colonia). Faits publics, les mêmes pour tous les joueurs.
+ * @returns {{ blueprint, grp, label, bulleMax, max, ailleurs: { name, system, region, al, maxGrade }[] }[]}
+ *   bulleMax : grade le plus haut dans la Bulle (0 : personne ne la propose) ; al : distance au centre de la Bulle.
+ */
+export function porteeHorsBulle(ref, idx) {
+  const offres = offersIndex(ref, idx);
+  const centre = idx.regions.Bulle.centre;
+  const par = new Map();
+  for (const e of idx.list) {
+    for (const [k, g] of offres.get(e.id)) {
+      if (!par.has(k)) par.set(k, { bulle: 0, max: 0, qui: [] });
+      const x = par.get(k);
+      x.max = Math.max(x.max, g);
+      if (e.region === 'Bulle') x.bulle = Math.max(x.bulle, g);
+      else x.qui.push({ name: e.name, system: e.system, region: e.region, al: Math.round(distanceLy(e.coords, centre)), maxGrade: g });
+    }
+  }
+  return [...par].filter(([, x]) => x.max > x.bulle).map(([k, x]) => {
+    const [grp, blueprint] = k.split('|');
+    return { blueprint, grp, label: ref.blueprintLabel(blueprint), bulleMax: x.bulle, max: x.max, ailleurs: x.qui.filter((q) => q.maxGrade > x.bulle).sort((a, b) => b.maxGrade - a.maxGrade || a.al - b.al || a.name.localeCompare(b.name)) };
+  }).sort((a, b) => a.grp.localeCompare(b.grp) || a.blueprint.localeCompare(b.blueprint));
+}

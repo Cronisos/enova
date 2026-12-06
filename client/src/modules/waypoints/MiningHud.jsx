@@ -4,6 +4,8 @@ import { useEvent, useNow } from '../../core/stream.js';
 import { int } from '../../core/format.js';
 import { gradeCounts } from './sim.js';
 import { useSouteSurvol } from './SouteBulle.jsx';
+import { useEffect, useState } from 'react';
+import { alerteCarburant, caseCarburant } from './carburantVue.js';
 
 const GRADE_COLORS = ['#f4f6f8', '#5fd38d', '#6fd3ff', '#d3a6ff', 'var(--accent)'];
 const tons = (n) => (n == null ? '—' : `${int(n)} t`);
@@ -14,6 +16,20 @@ const SHIP_WARN = 70; // moins de place que ça dans le vaisseau : sa case passe
 export default function MiningHud() {
   const { data: s } = useLiveSession('/modules/waypoints', 'waypoints:session', { horloge: false }); // sa propre horloge (now)
   const now = useNow(1000);
+  // Carburant du SRV (Status.json, avec la position) : sa case en SRV, et l'alerte rouge quand il est bas ou que les
+  // boucliers tombent. Le jeu ne prévient que par le son.
+  const [ici, setIci] = useState(null);
+  useEffect(() => {
+    api('/modules/waypoints/here').then(setIci).catch(() => {});
+  }, []);
+  useEvent('waypoints:here', setIci);
+  const carburant = caseCarburant(ici?.srvFuel);
+  const alerte = alerteCarburant(ici?.srvFuel);
+  const plus = {
+    ...(carburant ? { columns: 'auto 1fr 1.35fr 1fr .8fr', dense: true } : {}),
+    ...(alerte ? { danger: ici.srvFuel.pct, tag: '⚠ Alerte', tagClass: 'hud-tag-alerte', last: <span>{alerte}</span> } : {}),
+  };
+  const avecCarburant = (cells) => (carburant ? [...cells, carburant] : cells);
   // Bouton 📍 : montre ou cache la fenêtre des repères du système (ouverte cachée avec le mode)
   const list = useHiddenWindow('waypoints-list');
   // Bouton 🎯 : montre ou cache le balayage de l'EEP (centre, bord, cercles à suivre pour que le scanner voie tout)
@@ -36,12 +52,13 @@ export default function MiningHud() {
         title: '⛏ Minage',
         seconds: null,
         pause: 'waiting', // le chrono démarre à la première tonne raffinée
-        cells: [
+        cells: avecCarburant([
           { label: 'SRV', value: '—', color: '#6fd3ff', sub: '' },
           { label: 'Vaisseau', value: '—', color: '#5fd38d', sub: '' },
           { label: 'Taux', value: '—', color: '#ffd24a', sub: '' },
-        ],
+        ]),
         last: <span>le chrono démarre à ta première tonne raffinée</span>,
+        ...plus,
       }} />
     );
   }
@@ -60,11 +77,11 @@ export default function MiningHud() {
       onPause: () => api('/modules/waypoints/session/pause', { method: 'POST', body: { on: !s.pause } }).catch(() => {}),
       // ↺ sous le chrono : remet le temps à zéro, pas les soutes ni les compteurs
       onResetTime: () => api('/modules/waypoints/session/reset-time', { method: 'POST' }).catch(() => {}),
-      cells: [
+      cells: avecCarburant([
         { label: cargo.srvName || 'SRV', value: tons(cargo.srv), color: '#6fd3ff', centerValue: true, sub: cargo.srvMax ? `/ ${int(cargo.srvMax)} t` : '', alert: cargo.srv > SRV_ALERT },
         { label: 'Vaisseau', survol: soute.survol, value: tons(cargo.ship), color: '#5fd38d', centerValue: true, sub: cargo.shipCapacity ? `/ ${int(cargo.shipCapacity)} t${left != null ? ` · reste ${int(left)}` : ''}` : '', warn: left != null && left < SHIP_WARN },
         { label: 'Taux', value: s.recentPerHour == null ? '—' : `${int(s.recentPerHour)} t/h`, color: '#ffd24a', centerValue: true, sub: s.perHour == null ? '' : `moy. ${int(s.perHour)} t/h` },
-      ],
+      ]),
       ...(soute.ouvert ? { tag: 'Soute' } : {}),
       last: soute.ouvert ? soute.ligne : (
         <>
@@ -75,6 +92,7 @@ export default function MiningHud() {
           {s.merits > 0 && <span className="hud-gain" style={{ color: '#ffd24a' }}>{int(s.merits)} mérites</span>}
         </>
       ),
+      ...plus,
     }} />
   );
 }

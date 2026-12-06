@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { builderApi } from '../api.js';
 import { compact, int } from '../../../core/format.js';
+import { CAPACITES } from '../../../core/capacitesVaisseau.js';
 
 const PAD = { 1: { court: 'P', long: 'Petit' }, 2: { court: 'M', long: 'Moyen' }, 3: { court: 'G', long: 'Grand' } };
 const EMPORT = [[4, 'É', 'énorme'], [3, 'G', 'grand'], [2, 'M', 'moyen'], [1, 'P', 'petit']];
@@ -13,19 +14,6 @@ const nbEmport = (v) => Object.values(v.emport).reduce((a, n) => a + n, 0);
 const sommeInternes = (v) => v.internes.reduce((a, n) => a + n, 0);
 const dec1 = (n) => (n == null ? '—' : n.toFixed(1).replace('.', ','));
 
-// Ce que le vaisseau peut embarquer (apercu.js, capacitesDe) : cases à cocher du filtre et pastilles des cartes
-const CAPACITES = [
-  ['rhino', 'Rhino', 'Grand hangar de véhicule planétaire : le seul qui porte le VRS Rhino'],
-  ['srv', 'SRV', 'Hangar de véhicule planétaire'],
-  ['vehiculesMk2', 'Hangar SRV Mk II', 'Grand hangar de véhicule planétaire Mk II'],
-  ['chasseurs', 'Chasseurs', 'Hangar à chasseurs'],
-  ['chasseursMk2', 'Chasseurs Mk II', 'Hangar à chasseurs Mk II'],
-  ['souteMk2', 'Soute Mk II', 'Soutes Mk II (plus de tonnes par compartiment)'],
-  ['droneMinageMk2', 'Drones minage Mk II', 'Contrôleur multi-drones de minage Mk II'],
-  ['passagers', 'Passagers', 'Cabines passagers'],
-  ['luxe', 'Cabines de luxe', 'Cabines passagers luxe'],
-  ['militaires', 'Compartiments militaires', 'Renforts et boucliers dans des compartiments à part'],
-];
 
 // Tris : [libellé, valeur, du plus grand au plus petit ?]
 const TRIS = {
@@ -85,7 +73,7 @@ function Carte({ v, tri, besoins }) {
         {CAPACITES.filter(([k]) => k !== 'srv' && k !== 'passagers' && v.capacites?.[k]).map(([k, l, t]) => (
           <span key={k} className={`apercu-capa ${besoins.includes(k) ? 'is-cherche' : ''}`} title={t}>{l}</span>
         ))}
-        {v.capacites?.srv && !v.capacites.rhino && <span className="apercu-capa is-discret" title="Hangar de véhicule planétaire, sans le grand hangar du Rhino">SRV ×{v.srvMax}</span>}
+        {v.capacites?.srv && !v.capacites.rhino && <span className="apercu-capa is-discret" title="Hangar de véhicule planétaire, sans le grand hangar Mk II du Rhino">SRV ×{v.srvMax}</span>}
       </div>
       {v.exclusifs?.length > 0 && <p className="tiny muted apercu-exclusifs">Exclusif : {v.exclusifs.join(' · ')}</p>}
       <div className={`apercu-ligne ${tri === 'bouclier' ? 'is-tri' : ''}`}>
@@ -167,7 +155,7 @@ export default function ApercuVaisseaux() {
         blindage et réservoir d'origine, sans armes ni internes, plein fait. Sans ingénierie de poids sur le reste : un
         build d'explo poussé gagne encore quelques AL. <b>Saut d'origine</b> : le vaisseau tel que vendu. <b>Soute
         max</b> : la plus grande soute permise dans chaque compartiment interne. Points d'emport : É énorme, G grand, M
-        moyen, P petit. Capacités : ce que le jeu accepte dans au moins un compartiment (le Rhino ne tient que dans le grand hangar de véhicule planétaire). Données EDSY.
+        moyen, P petit. Capacités : ce que le jeu accepte dans au moins un compartiment (le Rhino ne tient que dans le grand hangar de véhicule planétaire Mk II). Données EDSY.
       </p>
     </div>
   );

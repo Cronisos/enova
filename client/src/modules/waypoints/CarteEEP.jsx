@@ -6,6 +6,7 @@
 
 import { LAST_SPOT, couleurMinerai } from './oreColors.js';
 import { DrillMarks } from './DrillsPanel.jsx';
+import { nombreForeuses, texteForeuses } from './foreuses.js';
 
 /** Point à `r` du centre, cap `a` (° depuis le nord, sens horaire), dans le repère du dessin (y vers le bas). */
 const pt = (r, a) => {
@@ -55,10 +56,10 @@ export default function CarteEEP({ v, pick = () => {}, drills = null, accRgb = n
       <g key={`m${m.id}`} transform={`translate(${p.x.toFixed(2)} ${p.y.toFixed(2)})`}
         {...(m.ore && !m.auto && { onMouseEnter: () => pick(m.ore), onMouseLeave: () => pick(null), style: { cursor: 'help' } })}>
         <circle r="8" fill="transparent" />
-        <title>{m.label}{m.drills ? ` · ${m.drills} foreuse${m.drills > 1 ? 's' : ''}` : ''}</title>
+        <title>{m.label}{m.drills ? ` · ${texteForeuses(m)}` : ''}</title>
         <path d="M0 -5 L5 0 L0 5 L-5 0 Z" fill={hollow ? '#07090c' : color} stroke={hollow ? color : '#07090c'} strokeWidth="1.3" />
         {m.drills > 0 && (
-          <text x="6.5" y="3" fontSize="8" fontWeight="700" fill={color} stroke="#07090c" strokeWidth="2.4" paintOrder="stroke">{m.drills}F</text>
+          <text x="6.5" y="3" fontSize="8" fontWeight="700" fill={color} stroke="#07090c" strokeWidth="2.4" paintOrder="stroke">{nombreForeuses(m)}F</text>
         )}
       </g>
     );

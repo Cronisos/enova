@@ -11,6 +11,8 @@ import { readBest } from '../../core/ocr.js';
 import { activity } from '../../core/activity.js';
 import { mergeOres, oresFromLines } from './captureOres.js';
 import { project } from './sweep.js';
+import { fourchetteForeuses } from './foreuses.js';
+import { SrvFuel } from './srvFuel.js';
 import { EepLibrary } from './eeps.js';
 import { CIBLE_FRAICHE_MS, numeroEepIci, repereIci } from './numeroEep.js';
 import { randomUUID } from 'node:crypto';
@@ -131,7 +133,7 @@ export function repereImporte(b) {
     category: isCategory(b.category) ? b.category : 'autre',
     notes: typeof b.notes === 'string' ? b.notes.slice(0, 2000) : '',
     siteNumber: wholeNumber(b.siteNumber),
-    drills: wholeNumber(b.drills),
+    ...fourchetteForeuses(b.drills, b.drillsMax),
     system,
     systemAddress: typeof b.systemAddress === 'string' && /^\d{1,20}$/.test(b.systemAddress) ? b.systemAddress : null,
     body: txt(b.body, 120),
@@ -167,6 +169,7 @@ export default {
 
   async register({ router, prisma, journal, game, broadcast, selfUrl = 'http://127.0.0.1:3001' }) {
     let status = journal.stateData.status || null;
+    const srvFuel = new SrvFuel(); // carburant du SRV, lu dans Status.json (le journal n'en dit rien)
     let last = 0;
     let pending = null;
     let mining = new MiningState();
@@ -415,6 +418,7 @@ export default {
           autoGuided = null;
         }
       }
+      if (ev.event === 'LaunchSRV') srvFuel.launch(ev.SRVType);
       if (ev.event === 'Touchdown' || ev.event === 'LaunchSRV') {
         const h = here();
         const pos = ev.event === 'Touchdown' && Number.isFinite(ev.Latitude)
@@ -535,6 +539,7 @@ export default {
         planetRadius: num(st.PlanetRadius),
         vehicle: vehicleOf(st),
         grounded: onSurface && onGround(st), // en SRV, à pied ou posé (pas en survol) : l'EEP actif suit (eeps.js)
+        srvFuel: srvFuel.view(st), // null hors du SRV ; le bandeau de minage en fait sa case et son alerte
         at: st.timestamp || null,
       };
     }
@@ -920,7 +925,7 @@ export default {
         .filter((r) => !existants.some((w) => Number.isFinite(w.latitude) && project(r, w, c.planetRadius).d < 30))
         .map((r) => ({
           label: `${r.ore || 'Repère'} · ${nom}`.slice(0, 120), category: 'mining', notes: 'Reçu avec une carte d’EEP partagée.',
-          siteNumber: eep.numero, drills: r.drills, unprofitable: r.unprofitable, depletedAt: r.depleted ? new Date() : null,
+          siteNumber: eep.numero, drills: r.drills, drillsMax: r.drillsMax ?? null, unprofitable: r.unprofitable, depletedAt: r.depleted ? new Date() : null,
           system: c.system, body: c.body, latitude: r.latitude, longitude: r.longitude, planetRadius: c.planetRadius, vehicle: 'srv',
         }));
       // Tout ou rien : les repères sont créés d'un bloc, et l'EEP retiré si la base refuse
@@ -992,7 +997,7 @@ export default {
      */
     let brouillon = null;
     const vueBrouillon = (d) => ({
-      id: d.id, label: d.label, drills: d.drills, siteNumber: d.siteNumber, source: d.source, proche: d.proche, autres: autresMinerais(),
+      id: d.id, label: d.label, drills: d.drills, drillsMax: d.drillsMax ?? null, siteNumber: d.siteNumber, source: d.source, proche: d.proche, autres: autresMinerais(),
       eep: d.eep || [], // minerais lus sur le panneau de cible de cet EEP (📷), proposés en premier
     });
     router.post('/waypoints/brouillon', wrap(async (req, res) => {
@@ -1009,6 +1014,7 @@ export default {
         pos,
         label: w ? w.label : raffine || 'Repère',
         drills: w?.drills ?? null,
+        drillsMax: w?.drillsMax ?? null,
         siteNumber: w?.siteNumber ?? deduit?.numero ?? null,
         source: w?.siteNumber != null ? 'repere' : deduit?.source ?? null,
         proche: w ? { id: w.id, label: w.label, distance: Math.round(existant.d) } : null,
@@ -1031,7 +1037,7 @@ export default {
       const data = {
         label: String(b.label ?? d.label).trim().slice(0, 120) || 'Repère',
         category: 'mining',
-        drills: b.drills !== undefined ? wholeNumber(b.drills) : d.drills,
+        ...(b.drills !== undefined ? fourchetteForeuses(b.drills, b.drillsMax) : { drills: d.drills, drillsMax: d.drillsMax ?? null }),
         siteNumber: b.siteNumber !== undefined ? wholeNumber(b.siteNumber) : d.siteNumber,
       };
       // Nom choisi dans le tiroir (pas celui du repère repris tel quel : « iridim », une faute, ne s'apprend pas)
@@ -1055,7 +1061,7 @@ export default {
       if (b.category !== undefined) data.category = isCategory(b.category) ? b.category : 'autre';
       if (b.notes !== undefined) data.notes = String(b.notes).slice(0, 2000);
       if (b.siteNumber !== undefined) data.siteNumber = wholeNumber(b.siteNumber);
-      if (b.drills !== undefined) data.drills = wholeNumber(b.drills);
+      if (b.drills !== undefined) Object.assign(data, fourchetteForeuses(b.drills, b.drillsMax)); // « 2-3 » : une fourchette
       if (b.depleted !== undefined) data.depletedAt = b.depleted ? new Date() : null;
       if (b.unprofitable !== undefined) data.unprofitable = Boolean(b.unprofitable);
       const w = await prisma.waypoint.update({ where: { id }, data }).catch(() => null);

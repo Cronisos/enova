@@ -1,11 +1,53 @@
 // Écart entre la configuration actuelle d'un vaisseau et un build (« ce qu'il te faut », fiche de Mes vaisseaux) :
-// emplacement par emplacement, les modules à acheter, à retirer, et les modifications d'ingénierie à faire. Fonction
+// emplacement par emplacement (l'ordre ne compte pas entre emplacements de même taille), les modules à acheter, à retirer, et les modifications d'ingénierie à faire. Fonction
 // pure : les données EDSY et les libellés sont passés par l'appelant (index.js), testée par ecart.test.js.
 
 import { GROUPS } from '../../core/reference/edsy.js';
 
 const meme = (a, b) => (a?.modid ?? null) === (b?.modid ?? null);
 const memeIngenierie = (a, b) => (a?.bpid ?? null) === (b?.bpid ?? null) && (a?.bpid ? (a.grade ?? 0) === (b.grade ?? 0) : true) && (a?.expid ?? null) === (b?.expid ?? null);
+
+/**
+ * Emplacements équivalents d'un groupe (même taille) : l'ordre des modules n'y compte pas. Le build qui veut un
+ * multicanon en A et un laser en B est déjà monté si le vaisseau porte le laser en A et le multicanon en B : les
+ * modules du build sont redistribués vers les emplacements qui les portent déjà (de préférence avec la même
+ * modification), le reste garde l'ordre du build.
+ * @param tailles taille de chaque emplacement du groupe (ship.slots[groupe]) ; absente : rien n'est déplacé
+ */
+export function apparier(a = [], c = [], tailles = []) {
+  const out = c.slice();
+  const classes = new Map();
+  for (let i = 0; i < Math.max(a.length, c.length); i++) {
+    if (tailles[i] == null) continue;
+    if (!classes.has(tailles[i])) classes.set(tailles[i], []);
+    classes.get(tailles[i]).push(i);
+  }
+  for (const idx of classes.values()) {
+    if (idx.length < 2) continue;
+    const libres = idx.filter((i) => !meme(a[i]?.modid ? a[i] : null, c[i]?.modid ? c[i] : null));
+    if (libres.length < 2) continue;
+    const attente = libres.map((i) => c[i] ?? null);
+    const places = new Set(libres);
+    const pose = new Map();
+    const placer = (garde) => {
+      for (let k = 0; k < attente.length; k++) {
+        const t = attente[k];
+        if (!t?.modid || pose.has(k)) continue;
+        const i = [...places].find((x) => a[x]?.modid === t.modid && garde(a[x], t));
+        if (i == null) continue;
+        pose.set(k, i);
+        places.delete(i);
+      }
+    };
+    placer((x, t) => (x.bpid ?? null) === (t.bpid ?? null));
+    placer(() => true);
+    const reste = [...places];
+    attente.forEach((t, k) => {
+      out[pose.has(k) ? pose.get(k) : reste.shift()] = t;
+    });
+  }
+  return out;
+}
 
 /**
  * @param o.eddb, o.ship données EDSY et vaisseau
@@ -33,7 +75,7 @@ export function ecartBuild({ eddb, ship, actuel, cible, libelles, moduleOf }) {
   };
   for (const g of GROUPS) {
     const a = actuel?.slots?.[g] || [];
-    const c = cible?.slots?.[g] || [];
+    const c = apparier(a, cible?.slots?.[g] || [], ship?.slots?.[g] || []);
     const n = Math.max(a.length, c.length);
     for (let i = 0; i < n; i++) {
       const sa = a[i]?.modid ? a[i] : null;

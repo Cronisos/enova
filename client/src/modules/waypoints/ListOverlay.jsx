@@ -3,6 +3,7 @@ import { PanelOverlay, useHiddenWindow } from '../../core/hud.jsx';
 import { useEvent } from '../../core/stream.js';
 import { meters, wpApi } from './api.js';
 import { tabOf } from './tabs.js';
+import { texteForeuses } from './foreuses.js';
 import { shortPlace } from './places.js';
 import { useSurvey, VERDICTS } from './Survey.jsx';
 import { caches, cleContexte, eeps, planetes, reperesDe, systemes, visibles, vueAuto } from './navReperes.js';
@@ -245,7 +246,7 @@ export default function WaypointsListOverlay() {
               {etat === 'depleted' && <span className="rl-tag is-old">⏳ tari</span>}
               {etat === 'unprofitable' && <span className="rl-tag is-old">✗ pas rentable</span>}
               <span className="rl-label" title={w.notes || w.label}>{w.label}</span>
-              {w.drills != null && <span className="rl-drills">{w.drills} forage{w.drills > 1 ? 's' : ''}</span>}
+              {w.drills != null && <span className="rl-drills">{texteForeuses(w, 'forage')}</span>}
               {d != null && <span className="rl-dist">{meters(d)}</span>}
               {w.latitude != null && (
                 <button type="button" className={`rl-go ${guided ? 'is-on' : ''}`} title={guided ? 'Cacher le guidage' : 'Guidage vers ce repère'} {...hover} onClick={() => toggleGuide(w)}>🧭</button>
